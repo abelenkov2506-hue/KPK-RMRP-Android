@@ -9,29 +9,53 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
       - name: Setup Java 17
         uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Build Native WebView APK directly
+      - name: Build Native WebView APK with Icon and Dark Status Bar
         run: |
           SDK="/usr/local/lib/android/sdk"
           BT=$(ls -d $SDK/build-tools/* | tail -n 1)
           JAR="$SDK/platforms/android-34/android.jar"
-          mkdir -p src/ru/rmrp/kpk out obj
-          printf '<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="ru.rmrp.kpk" android:versionCode="1" android:versionName="1.0"><uses-sdk android:minSdkVersion="24" android:targetSdkVersion="34"/><uses-permission android:name="android.permission.INTERNET"/><uses-permission android:name="android.permission.RECORD_AUDIO"/><application android:label="КПК Кутузовский" android:usesCleartextTraffic="true" android:theme="@android:style/Theme.NoTitleBar"><activity android:name=".MainActivity" android:exported="true" android:configChanges="orientation|screenSize|keyboardHidden"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity></application></manifest>' > AndroidManifest.xml
+          mkdir -p src/ru/rmrp/kpk out obj res/drawable
+          python3 -c '
+          from PIL import Image, ImageDraw
+          import os
+          if os.path.exists("icon.png"):
+              im = Image.open("icon.png").convert("RGBA").resize((192, 192))
+          else:
+              im = Image.new("RGBA", (192, 192), (15, 23, 42, 255))
+              d = ImageDraw.Draw(im)
+              d.ellipse((16, 16, 176, 176), fill=(2, 132, 199, 255))
+          im.save("res/drawable/icon.png", "PNG")
+          '
+          printf '<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="ru.rmrp.kpk" android:versionCode="2" android:versionName="1.1"><uses-sdk android:minSdkVersion="24" android:targetSdkVersion="34"/><uses-permission android:name="android.permission.INTERNET"/><uses-permission android:name="android.permission.RECORD_AUDIO"/><application android:label="КПК Кутузовский" android:icon="@drawable/icon" android:usesCleartextTraffic="true" android:theme="@android:style/Theme.NoTitleBar"><activity android:name=".MainActivity" android:exported="true" android:configChanges="orientation|screenSize|keyboardHidden"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity></application></manifest>' > AndroidManifest.xml
           cat << 'EOF' > src/ru/rmrp/kpk/MainActivity.java
           package ru.rmrp.kpk;
           import android.app.Activity;
+          import android.graphics.Color;
           import android.os.Bundle;
+          import android.view.Window;
+          import android.view.WindowManager;
           import android.webkit.*;
+          import android.widget.Toast;
           public class MainActivity extends Activity {
             private WebView w;
+            private long backTime = 0;
             protected void onCreate(Bundle b) {
               super.onCreate(b);
+              Window win = getWindow();
+              win.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
+              win.setStatusBarColor(Color.parseColor("#0f172a"));
+              win.setNavigationBarColor(Color.parseColor("#0f172a"));
               w = new WebView(this);
+              w.setBackgroundColor(Color.parseColor("#0f172a"));
               WebSettings s = w.getSettings();
               s.setJavaScriptEnabled(true);
               s.setDomStorageEnabled(true);
@@ -46,14 +70,16 @@ jobs:
               w.loadUrl("https://" + "kpk-rmrp.a-belenkov2506.workers.dev" + "/");
             }
             public void onBackPressed() {
-              if (w != null && w.canGoBack()) w.goBack(); else super.onBackPressed();
+              if (w != null && w.canGoBack()) { w.goBack(); return; }
+              if (System.currentTimeMillis() - backTime < 2000) { super.onBackPressed(); }
+              else { backTime = System.currentTimeMillis(); Toast.makeText(this, "Нажмите ещё раз для выхода из КПК", Toast.LENGTH_SHORT).show(); }
             }
           }
           EOF
-          $BT/aapt package -f -m -J src -M AndroidManifest.xml -I $JAR
+          $BT/aapt package -f -m -J src -M AndroidManifest.xml -S res -I $JAR
           javac -source 1.8 -target 1.8 -bootclasspath $JAR -d obj src/ru/rmrp/kpk/*.java
           $BT/d8 --output out obj/ru/rmrp/kpk/*.class
-          $BT/aapt package -f -M AndroidManifest.xml -I $JAR -F out/unsigned.apk
+          $BT/aapt package -f -M AndroidManifest.xml -S res -I $JAR -F out/unsigned.apk
           cd out && $BT/aapt add unsigned.apk classes.dex && cd ..
           keytool -genkeypair -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
           $BT/apksigner sign --ks debug.keystore --ks-pass pass:android --out app-debug.apk out/unsigned.apk
