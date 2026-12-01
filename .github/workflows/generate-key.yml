@@ -1,0 +1,37 @@
+name: Generate Release Keystore
+
+on:
+  workflow_dispatch:
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Generate Keystore and Encode to Base64
+        env:
+          KS_PASS: ${{ secrets.KEYSTORE_PASSWORD }}
+          K_ALIAS: ${{ secrets.KEY_ALIAS }}
+          K_PASS: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          keytool -genkeypair -v \
+            -keystore release.keystore \
+            -alias "$K_ALIAS" \
+            -keyalg RSA \
+            -keysize 2048 \
+            -validity 10000 \
+            -storepass "$KS_PASS" \
+            -keypass "$K_PASS" \
+            -dname "CN=KPK RMRP, OU=Kutuzovsky, O=Belenkov, L=Chelyabinsk, S=Chelyabinsk, C=RU"
+          base64 -w 0 release.keystore > keystore-base64.txt
+
+      - name: Upload Keystore Base64
+        uses: actions/upload-artifact@v4
+        with:
+          name: keystore-base64
+          path: keystore-base64.txt
