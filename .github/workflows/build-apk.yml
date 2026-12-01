@@ -28,8 +28,8 @@ jobs:
           <?xml version="1.0" encoding="utf-8"?>
           <manifest xmlns:android="http://schemas.android.com/apk/res/android"
               package="ru.rmrp.kpk"
-              android:versionCode="2"
-              android:versionName="1.1">
+              android:versionCode="3"
+              android:versionName="1.2">
               <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="34" />
               <uses-permission android:name="android.permission.INTERNET" />
               <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
@@ -66,6 +66,8 @@ jobs:
           import android.graphics.Typeface;
           import android.os.Build;
           import android.os.Bundle;
+          import android.os.Handler;
+          import android.os.Looper;
           import android.view.Gravity;
           import android.view.View;
           import android.webkit.PermissionRequest;
@@ -85,8 +87,9 @@ jobs:
 
           public class MainActivity extends Activity {
 
-              private static final String PRIMARY_URL = "https://kpk-rmrp.a-belenkov2506.workers.dev";
-              private static final String FALLBACK_URL = "https://kpk-rmrp.vercel.app";
+              private static final String PRIMARY_URL = "https://kpk-rmrp.vercel.app";
+              private static final String FALLBACK_URL = "https://kpk-rmrp.a-belenkov2506.workers.dev";
+              private static final long CONNECT_TIMEOUT_MS = 5000L;
               private static final int MIC_PERMISSION_CODE = 101;
 
               private WebView webView;
@@ -94,8 +97,12 @@ jobs:
               private LinearLayout offlineOverlay;
               private TextView statusText;
 
+              private Handler timeoutHandler;
+              private Runnable timeoutRunnable;
+
               private boolean usingFallback = false;
               private boolean hasError = false;
+              private boolean pageLoaded = false;
               private long lastBackPressTime = 0L;
 
               @Override
@@ -106,6 +113,8 @@ jobs:
                       getWindow().setStatusBarColor(Color.parseColor("#080A0E"));
                       getWindow().setNavigationBarColor(Color.parseColor("#080A0E"));
                   }
+
+                  timeoutHandler = new Handler(Looper.getMainLooper());
 
                   FrameLayout rootLayout = new FrameLayout(this);
                   rootLayout.setBackgroundColor(Color.parseColor("#080A0E"));
@@ -180,7 +189,7 @@ jobs:
                   errTitle.setGravity(Gravity.CENTER);
 
                   TextView errDesc = new TextView(this);
-                  errDesc.setText("Проверьте интернет-соединение. Основной и резервный серверы временно недоступны.");
+                  errDesc.setText("Основной и резервный серверы не ответили за 5 сек. Проверьте интернет или включите ВПН.");
                   errDesc.setTextColor(Color.parseColor("#8E96A4"));
                   errDesc.setTextSize(14f);
                   errDesc.setGravity(Gravity.CENTER);
@@ -212,18 +221,50 @@ jobs:
                   startLoading(true);
               }
 
+              private void cancelTimeout() {
+                  if (timeoutHandler != null && timeoutRunnable != null) {
+                      timeoutHandler.removeCallbacks(timeoutRunnable);
+                  }
+              }
+
+              private void handleFailureOrTimeout() {
+                  cancelTimeout();
+                  if (pageLoaded) return;
+                  webView.stopLoading();
+                  hasError = true;
+                  if (!usingFallback) {
+                      startLoading(false);
+                  } else {
+                      splashOverlay.setVisibility(View.GONE);
+                      offlineOverlay.setVisibility(View.VISIBLE);
+                  }
+              }
+
               private void startLoading(boolean resetToPrimary) {
+                  cancelTimeout();
+                  pageLoaded = false;
+                  hasError = false;
+
                   if (resetToPrimary) {
                       usingFallback = false;
-                      statusText.setText("Подключение к основному серверу...");
+                      statusText.setText("Подключение к основному серверу (Vercel)...");
                   } else {
                       usingFallback = true;
-                      statusText.setText("Переключение на резервный шлюз...");
+                      statusText.setText("Таймаут 5с — переключение на резервный шлюз...");
                   }
 
-                  hasError = false;
                   offlineOverlay.setVisibility(View.GONE);
                   splashOverlay.setVisibility(View.VISIBLE);
+
+                  timeoutRunnable = new Runnable() {
+                      @Override
+                      public void run() {
+                          if (!pageLoaded) {
+                              handleFailureOrTimeout();
+                          }
+                      }
+                  };
+                  timeoutHandler.postDelayed(timeoutRunnable, CONNECT_TIMEOUT_MS);
 
                   String targetUrl = usingFallback ? FALLBACK_URL : PRIMARY_URL;
                   webView.loadUrl(targetUrl);
@@ -235,6 +276,8 @@ jobs:
                       public void onPageFinished(WebView view, String url) {
                           super.onPageFinished(view, url);
                           if (!hasError) {
+                              pageLoaded = true;
+                              cancelTimeout();
                               splashOverlay.setVisibility(View.GONE);
                               offlineOverlay.setVisibility(View.GONE);
                           }
@@ -244,13 +287,7 @@ jobs:
                       public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
                           super.onReceivedError(view, request, error);
                           if (request != null && request.isForMainFrame()) {
-                              hasError = true;
-                              if (!usingFallback) {
-                                  startLoading(false);
-                              } else {
-                                  splashOverlay.setVisibility(View.GONE);
-                                  offlineOverlay.setVisibility(View.VISIBLE);
-                              }
+                              handleFailureOrTimeout();
                           }
                       }
 
@@ -258,13 +295,7 @@ jobs:
                       @SuppressWarnings("deprecation")
                       public void onReceivedError(WebView view, int errorCode, String description, String failingUrl) {
                           super.onReceivedError(view, errorCode, description, failingUrl);
-                          hasError = true;
-                          if (!usingFallback) {
-                              startLoading(false);
-                          } else {
-                              splashOverlay.setVisibility(View.GONE);
-                              offlineOverlay.setVisibility(View.VISIBLE);
-                          }
+                          handleFailureOrTimeout();
                       }
                   });
 
@@ -291,6 +322,12 @@ jobs:
                           Toast.makeText(this, "Нажмите «Назад» ещё раз для выхода из КПК", Toast.LENGTH_SHORT).show();
                       }
                   }
+              }
+
+              @Override
+              protected void onDestroy() {
+                  cancelTimeout();
+                  super.onDestroy();
               }
 
               private void requestAudioPermissionIfNeeded() {
