@@ -15,31 +15,51 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.5'
-
-      - name: Generate Android App
+      - name: Build Native WebView APK directly
         run: |
-          node -e '
-            const fs = require("fs");
-            fs.mkdirSync("app/src/main/java/ru/rmrp/kpk", { recursive: true });
-            fs.writeFileSync("gradle.properties", "org.gradle.jvmargs=-Xmx2g\n");
-            fs.writeFileSync("settings.gradle", "rootProject.name = \"KPK\"\ninclude \":app\"\n");
-            fs.writeFileSync("build.gradle", "buildscript { repositories { google(); mavenCentral() } dependencies { classpath \"com.android.tools.build:gradle:8.2.2\" } }\nallprojects { repositories { google(); mavenCentral() } }\n");
-            fs.writeFileSync("app/build.gradle", "plugins { id \"com.android.application\" }\nandroid { namespace \"ru.rmrp.kpk\"; compileSdk 34; defaultConfig { applicationId \"ru.rmrp.kpk.kutuzovsky\"; minSdk 24; targetSdk 34; versionCode 4; versionName \"1.3\" } compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 } }\n");
-            fs.writeFileSync("app/src/main/AndroidManifest.xml", "<manifest xmlns:android=\"http://android.com\"><uses-permission android:name=\"android.permission.INTERNET\"/><uses-permission android:name=\"android.permission.RECORD_AUDIO\"/><application android:label=\"КПК Кутузовский\" android:usesCleartextTraffic=\"true\" android:theme=\"@android:style/Theme.NoTitleBar\"><activity android:name=\".MainActivity\" android:exported=\"true\" android:configChanges=\"orientation|screenSize|keyboardHidden\"><intent-filter><action android:name=\"android.intent.action.MAIN\"/><category android:name=\"android.intent.category.LAUNCHER\"/></intent-filter></activity></application></manifest>");
-            const url = ["https:", "", "kpk-rmrp.a-belenkov2506.workers.dev"].join("/") + "/";
-            const java = "package ru.rmrp.kpk; import android.app.Activity; import android.os.Bundle; import android.webkit.*; public class MainActivity extends Activity { private WebView w; protected void onCreate(Bundle b) { super.onCreate(b); w = new WebView(this); WebSettings s = w.getSettings(); s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true); s.setDatabaseEnabled(true); w.setWebViewClient(new WebViewClient() { public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) { v.loadUrl(r.getUrl().toString()); return true; } }); w.setWebChromeClient(new WebChromeClient() { public void onPermissionRequest(PermissionRequest r) { r.grant(r.getResources()); } }); setContentView(w); w.loadUrl(\"" + url + "\"); } public void onBackPressed() { if (w != null && w.canGoBack()) w.goBack(); else super.onBackPressed(); } }";
-            fs.writeFileSync("app/src/main/java/ru/rmrp/kpk/MainActivity.java", java);
-          '
-
-      - name: Build Debug APK
-        run: gradle assembleDebug
+          SDK="/usr/local/lib/android/sdk"
+          BT=$(ls -d $SDK/build-tools/* | tail -n 1)
+          JAR="$SDK/platforms/android-34/android.jar"
+          mkdir -p src/ru/rmrp/kpk out obj
+          printf '<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="ru.rmrp.kpk" android:versionCode="1" android:versionName="1.0"><uses-sdk android:minSdkVersion="24" android:targetSdkVersion="34"/><uses-permission android:name="android.permission.INTERNET"/><uses-permission android:name="android.permission.RECORD_AUDIO"/><application android:label="КПК Кутузовский" android:usesCleartextTraffic="true" android:theme="@android:style/Theme.NoTitleBar"><activity android:name=".MainActivity" android:exported="true" android:configChanges="orientation|screenSize|keyboardHidden"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity></application></manifest>' > AndroidManifest.xml
+          cat << 'EOF' > src/ru/rmrp/kpk/MainActivity.java
+          package ru.rmrp.kpk;
+          import android.app.Activity;
+          import android.os.Bundle;
+          import android.webkit.*;
+          public class MainActivity extends Activity {
+            private WebView w;
+            protected void onCreate(Bundle b) {
+              super.onCreate(b);
+              w = new WebView(this);
+              WebSettings s = w.getSettings();
+              s.setJavaScriptEnabled(true);
+              s.setDomStorageEnabled(true);
+              s.setDatabaseEnabled(true);
+              w.setWebViewClient(new WebViewClient() {
+                public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) { v.loadUrl(r.getUrl().toString()); return true; }
+              });
+              w.setWebChromeClient(new WebChromeClient() {
+                public void onPermissionRequest(PermissionRequest r) { r.grant(r.getResources()); }
+              });
+              setContentView(w);
+              w.loadUrl("https://" + "kpk-rmrp.a-belenkov2506.workers.dev" + "/");
+            }
+            public void onBackPressed() {
+              if (w != null && w.canGoBack()) w.goBack(); else super.onBackPressed();
+            }
+          }
+          EOF
+          $BT/aapt package -f -m -J src -M AndroidManifest.xml -I $JAR
+          javac -source 1.8 -target 1.8 -bootclasspath $JAR -d obj src/ru/rmrp/kpk/*.java
+          $BT/d8 --output out obj/ru/rmrp/kpk/*.class
+          $BT/aapt package -f -M AndroidManifest.xml -I $JAR -F out/unsigned.apk
+          cd out && $BT/aapt add unsigned.apk classes.dex && cd ..
+          keytool -genkeypair -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          $BT/apksigner sign --ks debug.keystore --ks-pass pass:android --out app-debug.apk out/unsigned.apk
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
           name: KPK-Kutuzovsky-Android
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: app-debug.apk
