@@ -24,11 +24,11 @@ jobs:
           BT=$(ls -d $SDK/build-tools/* | tail -n 1)
           JAR="$SDK/platforms/android-34/android.jar"
           mkdir -p src/ru/rmrp/kpk out obj res/drawable
-          ICON_SRC=$(ls -1 icon.* ICON.* *.png *.jpg *.jpeg *.webp 2>/dev/null | head -n 1 || true)
+          ICON_SRC=$(find . -maxdepth 1 -type f \( -iname "icon.*" -o -iname "*.png" -o -iname "*.jpg" -o -iname "*.jpeg" -o -iname "*.webp" \) | head -n 1)
           if [ -n "$ICON_SRC" ]; then
-            ffmpeg -y -i "$ICON_SRC" -vf "scale=192:192:force_original_aspect_ratio=decrease,pad=192:192:(ow-iw)/2:(oh-ih)/2:color=0x0f172a" -frames:v 1 res/drawable/icon.png
+            ffmpeg -y -i "$ICON_SRC" -vf "scale=192:192" -frames:v 1 res/drawable/icon.png || cp "$ICON_SRC" res/drawable/icon.png
           else
-            ffmpeg -y -f lavfi -i color=c=0x0284c7:s=192x192:d=1 -frames:v 1 res/drawable/icon.png
+            printf "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==" | base64 -d > res/drawable/icon.png
           fi
           printf '<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="ru.rmrp.kpk" android:versionCode="3" android:versionName="1.2"><uses-sdk android:minSdkVersion="24" android:targetSdkVersion="34"/><uses-permission android:name="android.permission.INTERNET"/><uses-permission android:name="android.permission.RECORD_AUDIO"/><application android:label="КПК Кутузовский" android:icon="@drawable/icon" android:usesCleartextTraffic="true" android:theme="@android:style/Theme.NoTitleBar"><activity android:name=".MainActivity" android:exported="true" android:configChanges="orientation|screenSize|keyboardHidden"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity></application></manifest>' > AndroidManifest.xml
           cat << 'EOF' > src/ru/rmrp/kpk/MainActivity.java
