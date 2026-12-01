@@ -1,0 +1,16 @@
+{
+  "name": "kpk-rmrp-kutuzovsky",
+  "version": "1.0.0",
+  "description": "Служебный КПК | RMRP Кутузовский",
+  "main": "index.js",
+  "scripts": {
+    "build": "echo ok"
+  },
+  "dependencies": {
+    "@capacitor/android": "^6.1.2",
+    "@capacitor/core": "^6.1.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.1.2"
+  }
+}
