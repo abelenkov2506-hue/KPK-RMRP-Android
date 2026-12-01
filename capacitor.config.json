@@ -1,0 +1,9 @@
+{
+  "appId": "ru.rmrp.kpk.kutuzovsky",
+  "appName": "КПК Кутузовский",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": true,
+    "backgroundColor": "#0f172a"
+  }
+}
