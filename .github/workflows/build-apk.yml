@@ -24,11 +24,13 @@ jobs:
           BT=$(ls -d $SDK/build-tools/* | tail -n 1)
           JAR="$SDK/platforms/android-34/android.jar"
           mkdir -p src/ru/rmrp/kpk out obj res/drawable
-          python3 -c 'import os; from PIL import Image, ImageDraw; im = Image.open("icon.png").convert("RGBA").resize((192, 192)) if os.path.exists("icon.png") else Image.new("RGBA", (192, 192), (2, 132, 199, 255)); im.save("res/drawable/icon.png", "PNG")' || true
-          if [ ! -f res/drawable/icon.png ]; then
-            printf "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==" | base64 -d > res/drawable/icon.png
+          ICON_SRC=$(ls -1 icon.* ICON.* *.png *.jpg *.jpeg *.webp 2>/dev/null | head -n 1)
+          if [ -n "$ICON_SRC" ]; then
+            ffmpeg -y -i "$ICON_SRC" -vf "scale=192:192:force_original_aspect_ratio=decrease,pad=192:192:(ow-iw)/2:(oh-ih)/2:color=0x0f172a" -frames:v 1 res/drawable/icon.png
+          else
+            ffmpeg -y -f lavfi -i color=c=0x0284c7:s=192x192:d=1 -frames:v 1 res/drawable/icon.png
           fi
-          printf '<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="ru.rmrp.kpk" android:versionCode="2" android:versionName="1.1"><uses-sdk android:minSdkVersion="24" android:targetSdkVersion="34"/><uses-permission android:name="android.permission.INTERNET"/><uses-permission android:name="android.permission.RECORD_AUDIO"/><application android:label="КПК Кутузовский" android:icon="@drawable/icon" android:usesCleartextTraffic="true" android:theme="@android:style/Theme.NoTitleBar"><activity android:name=".MainActivity" android:exported="true" android:configChanges="orientation|screenSize|keyboardHidden"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity></application></manifest>' > AndroidManifest.xml
+          printf '<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="ru.rmrp.kpk" android:versionCode="3" android:versionName="1.2"><uses-sdk android:minSdkVersion="24" android:targetSdkVersion="34"/><uses-permission android:name="android.permission.INTERNET"/><uses-permission android:name="android.permission.RECORD_AUDIO"/><application android:label="КПК Кутузовский" android:icon="@drawable/icon" android:usesCleartextTraffic="true" android:theme="@android:style/Theme.NoTitleBar"><activity android:name=".MainActivity" android:exported="true" android:configChanges="orientation|screenSize|keyboardHidden"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity></application></manifest>' > AndroidManifest.xml
           cat << 'EOF' > src/ru/rmrp/kpk/MainActivity.java
           package ru.rmrp.kpk;
           import android.app.Activity;
