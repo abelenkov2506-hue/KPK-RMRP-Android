@@ -20,92 +20,19 @@ jobs:
         with:
           gradle-version: '8.5'
 
-      - name: Create Native Android WebView App
-        run: |
-          mkdir -p app/src/main/java/ru/rmrp/kpk
-          printf "org.gradle.jvmargs=-Xmx2g\n" > gradle.properties
-          cat << 'EOF' > settings.gradle
-          rootProject.name = "KPKKutuzovsky"
-          include ':app'
-          EOF
-          cat << 'EOF' > build.gradle
-          buildscript {
-              repositories { google(); mavenCentral() }
-              dependencies { classpath 'com.android.tools.build:gradle:8.2.2' }
-          }
-          allprojects { repositories { google(); mavenCentral() } }
-          EOF
-          cat << 'EOF' > app/build.gradle
-          plugins { id 'com.android.application' }
-          android {
-              namespace 'ru.rmrp.kpk'
-              compileSdk 34
-              defaultConfig { applicationId "ru.rmrp.kpk.kutuzovsky"; minSdk 24; targetSdk 34; versionCode 3; versionName "1.2" }
-              compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
-          }
-          EOF
-          cat << 'EOF' > app/src/main/AndroidManifest.xml
-          <?xml version="1.0" encoding="utf-8"?>
-          <manifest xmlns:android="http://android.com">
-              <uses-permission android:name="android.permission.INTERNET" />
-              <uses-permission android:name="android.permission.RECORD_AUDIO" />
-              <application
-                  android:label="КПК Кутузовский"
-                  android:allowBackup="true"
-                  android:usesCleartextTraffic="true"
-                  android:theme="@android:style/Theme.NoTitleBar">
-                  <activity
-                      android:name="ru.rmrp.kpk.MainActivity"
-                      android:exported="true"
-                      android:configChanges="orientation|screenSize|keyboardHidden">
-                      <intent-filter>
-                          <action android:name="android.intent.action.MAIN" />
-                          <category android:name="android.intent.category.LAUNCHER" />
-                      </intent-filter>
-                  </activity>
-              </application>
-          </manifest>
-          EOF
-          cat << 'EOF' > app/src/main/java/ru/rmrp/kpk/MainActivity.java
-          package ru.rmrp.kpk;
-          import android.app.Activity;
-          import android.os.Bundle;
-          import android.webkit.*;
-
-          public class MainActivity extends Activity {
-              private WebView web;
-              @Override
-              protected void onCreate(Bundle savedInstanceState) {
-                  super.onCreate(savedInstanceState);
-                  web = new WebView(this);
-                  WebSettings s = web.getSettings();
-                  s.setJavaScriptEnabled(true);
-                  s.setDomStorageEnabled(true);
-                  s.setDatabaseEnabled(true);
-                  s.setAllowFileAccess(true);
-                  web.setWebViewClient(new WebViewClient() {
-                      @Override
-                      public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest req) {
-                          v.loadUrl(req.getUrl().toString());
-                          return true;
-                      }
-                  });
-                  web.setWebChromeClient(new WebChromeClient() {
-                      @Override
-                      public void onPermissionRequest(PermissionRequest req) {
-                          req.grant(req.getResources());
-                      }
-                  });
-                  setContentView(web);
-                  web.loadUrl("https://" + "kpk-rmrp.a-belenkov2506.workers.dev" + "/");
-              }
-              @Override
-              public void onBackPressed() {
-                  if (web != null && web.canGoBack()) web.goBack();
-                  else super.onBackPressed();
-              }
-          }
-          EOF
+      - name: Generate Android App via Node
+        run: node -e '
+          const fs = require("fs");
+          fs.mkdirSync("app/src/main/java/ru/rmrp/kpk", { recursive: true });
+          fs.writeFileSync("gradle.properties", "org.gradle.jvmargs=-Xmx2g\n");
+          fs.writeFileSync("settings.gradle", "rootProject.name = \"KPK\"\ninclude \":app\"\n");
+          fs.writeFileSync("build.gradle", "buildscript { repositories { google(); mavenCentral() } dependencies { classpath \"com.android.tools.build:gradle:8.2.2\" } }\nallprojects { repositories { google(); mavenCentral() } }\n");
+          fs.writeFileSync("app/build.gradle", "plugins { id \"com.android.application\" }\nandroid { namespace \"ru.rmrp.kpk\"; compileSdk 34; defaultConfig { applicationId \"ru.rmrp.kpk.kutuzovsky\"; minSdk 24; targetSdk 34; versionCode 4; versionName \"1.3\" } compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 } }\n");
+          fs.writeFileSync("app/src/main/AndroidManifest.xml", "<manifest xmlns:android=\"http://android.com\"><uses-permission android:name=\"android.permission.INTERNET\"/><uses-permission android:name=\"android.permission.RECORD_AUDIO\"/><application android:label=\"КПК Кутузовский\" android:usesCleartextTraffic=\"true\" android:theme=\"@android:style/Theme.NoTitleBar\"><activity android:name=\".MainActivity\" android:exported=\"true\" android:configChanges=\"orientation|screenSize|keyboardHidden\"><intent-filter><action android:name=\"android.intent.action.MAIN\"/><category android:name=\"android.intent.category.LAUNCHER\"/></intent-filter></activity></application></manifest>");
+          const url = "https:" + "//kpk-rmrp.a-belenkov2506.workers.dev" + "/";
+          const java = "package ru.rmrp.kpk; import android.app.Activity; import android.os.Bundle; import android.webkit.*; public class MainActivity extends Activity { private WebView w; protected void onCreate(Bundle b) { super.onCreate(b); w = new WebView(this); WebSettings s = w.getSettings(); s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true); s.setDatabaseEnabled(true); w.setWebViewClient(new WebViewClient() { public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) { v.loadUrl(r.getUrl().toString()); return true; } }); w.setWebChromeClient(new WebChromeClient() { public void onPermissionRequest(PermissionRequest r) { r.grant(r.getResources()); } }); setContentView(w); w.loadUrl(\"" + url + "\"); } public void onBackPressed() { if (w != null && w.canGoBack()) w.goBack(); else super.onBackPressed(); } }";
+          fs.writeFileSync("app/src/main/java/ru/rmrp/kpk/MainActivity.java", java);
+          '
 
       - name: Build Debug APK
         run: gradle assembleDebug
