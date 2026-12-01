@@ -9,35 +9,94 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: '20'
-
       - name: Setup Java 17
         uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Install Capacitor and generate Android project
+      - name: Create Native Android WebView App
         run: |
-          mkdir -p www
-          echo "<h1>Loading...</h1>" > www/index.html
-          npm install
-          npx cap add android
+          mkdir -p app/src/main/java/ru/rmrp/kpk
+          cat << 'EOF' > settings.gradle
+          rootProject.name = "KPKKutuzovsky"
+          include ':app'
+          EOF
+          cat << 'EOF' > build.gradle
+          buildscript {
+              repositories { google(); mavenCentral() }
+              dependencies { classpath 'com.android.tools.build:gradle:8.2.2'; classpath 'org.jetbrains.kotlin:kotlin-gradle-plugin:1.9.22' }
+          }
+          allprojects { repositories { google(); mavenCentral() } }
+          EOF
+          cat << 'EOF' > app/build.gradle
+          plugins { id 'com.android.application'; id 'org.jetbrains.kotlin.android' }
+          android {
+              namespace 'ru.rmrp.kpk'
+              compileSdk 34
+              defaultConfig { applicationId "ru.rmrp.kpk.kutuzovsky"; minSdk 24; targetSdk 34; versionCode 2; versionName "1.1" }
+              compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+              kotlinOptions { jvmTarget = '17' }
+          }
+          dependencies { implementation 'androidx.swiperefreshlayout:swiperefreshlayout:1.1.0' }
+          EOF
+          cat << 'EOF' > app/src/main/AndroidManifest.xml
+          <manifest xmlns:android="http://android.com">
+              <uses-permission android:name="android.permission.INTERNET" />
+              <uses-permission android:name="android.permission.RECORD_AUDIO" />
+              <application android:label="КПК Кутузовский" android:usesCleartextTraffic="true" android:theme="@android:style/Theme.NoTitleBar">
+                  <activity android:name=".MainActivity" android:exported="true" android:configChanges="orientation|screenSize|keyboardHidden">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN" />
+                          <category android:name="android.intent.category.LAUNCHER" />
+                      </intent-filter>
+                  </activity>
+              </application>
+          </manifest>
+          EOF
+          cat << 'EOF' > app/src/main/java/ru/rmrp/kpk/MainActivity.kt
+          package ru.rmrp.kpk
+          import android.app.Activity
+          import android.os.Bundle
+          import android.webkit.*
+          import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 
-      - name: Build Debug APK
-        run: |
-          cd android
-          chmod +x gradlew
-          ./gradlew assembleDebug
+          class MainActivity : Activity() {
+              override fun onCreate(savedInstanceState: Bundle?) {
+                  super.onCreate(savedInstanceState)
+                  val swipe = SwipeRefreshLayout(this)
+                  val web = WebView(this)
+                  web.settings.apply {
+                      javaScriptEnabled = true
+                      domStorageEnabled = true
+                      databaseEnabled = true
+                      allowFileAccess = true
+                  }
+                  web.webViewClient = object : WebViewClient() {
+                      override fun shouldOverrideUrlLoading(v: WebView, req: WebResourceRequest): Boolean {
+                          v.loadUrl(req.url.toString())
+                          return true
+                      }
+                      override fun onPageFinished(v: WebView?, url: String?) { swipe.isRefreshing = false }
+                  }
+                  web.webChromeClient = object : WebChromeClient() {
+                      override fun onPermissionRequest(req: PermissionRequest) { req.grant(req.resources) }
+                  }
+                  swipe.setOnRefreshListener { web.reload() }
+                  swipe.addView(web)
+                  setContentView(swipe)
+                  val host = listOf("https:", "", "kpk-rmrp.a-belenkov2506.workers.dev").joinToString("/") + "/"
+                  web.loadUrl(host)
+              }
+          }
+          EOF
+
+      - name: Build APK with Gradle
+        run: gradle wrapper --gradle-version 8.5 && ./gradlew assembleDebug
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
           name: KPK-Kutuzovsky-Android
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+          
