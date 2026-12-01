@@ -24,7 +24,7 @@ jobs:
           BT=$(ls -d $SDK/build-tools/* | tail -n 1)
           JAR="$SDK/platforms/android-34/android.jar"
           mkdir -p src/ru/rmrp/kpk out obj res/drawable
-          ICON_SRC=$(ls -1 icon.* ICON.* *.png *.jpg *.jpeg *.webp 2>/dev/null | head -n 1)
+          ICON_SRC=$(ls -1 icon.* ICON.* *.png *.jpg *.jpeg *.webp 2>/dev/null | head -n 1 || true)
           if [ -n "$ICON_SRC" ]; then
             ffmpeg -y -i "$ICON_SRC" -vf "scale=192:192:force_original_aspect_ratio=decrease,pad=192:192:(ow-iw)/2:(oh-ih)/2:color=0x0f172a" -frames:v 1 res/drawable/icon.png
           else
