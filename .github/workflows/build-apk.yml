@@ -20,18 +20,19 @@ jobs:
         with:
           gradle-version: '8.5'
 
-      - name: Generate Android App via Node
-        run: node -e '
-          const fs = require("fs");
-          fs.mkdirSync("app/src/main/java/ru/rmrp/kpk", { recursive: true });
-          fs.writeFileSync("gradle.properties", "org.gradle.jvmargs=-Xmx2g\n");
-          fs.writeFileSync("settings.gradle", "rootProject.name = \"KPK\"\ninclude \":app\"\n");
-          fs.writeFileSync("build.gradle", "buildscript { repositories { google(); mavenCentral() } dependencies { classpath \"com.android.tools.build:gradle:8.2.2\" } }\nallprojects { repositories { google(); mavenCentral() } }\n");
-          fs.writeFileSync("app/build.gradle", "plugins { id \"com.android.application\" }\nandroid { namespace \"ru.rmrp.kpk\"; compileSdk 34; defaultConfig { applicationId \"ru.rmrp.kpk.kutuzovsky\"; minSdk 24; targetSdk 34; versionCode 4; versionName \"1.3\" } compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 } }\n");
-          fs.writeFileSync("app/src/main/AndroidManifest.xml", "<manifest xmlns:android=\"http://android.com\"><uses-permission android:name=\"android.permission.INTERNET\"/><uses-permission android:name=\"android.permission.RECORD_AUDIO\"/><application android:label=\"КПК Кутузовский\" android:usesCleartextTraffic=\"true\" android:theme=\"@android:style/Theme.NoTitleBar\"><activity android:name=\".MainActivity\" android:exported=\"true\" android:configChanges=\"orientation|screenSize|keyboardHidden\"><intent-filter><action android:name=\"android.intent.action.MAIN\"/><category android:name=\"android.intent.category.LAUNCHER\"/></intent-filter></activity></application></manifest>");
-          const url = "https:" + "//kpk-rmrp.a-belenkov2506.workers.dev" + "/";
-          const java = "package ru.rmrp.kpk; import android.app.Activity; import android.os.Bundle; import android.webkit.*; public class MainActivity extends Activity { private WebView w; protected void onCreate(Bundle b) { super.onCreate(b); w = new WebView(this); WebSettings s = w.getSettings(); s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true); s.setDatabaseEnabled(true); w.setWebViewClient(new WebViewClient() { public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) { v.loadUrl(r.getUrl().toString()); return true; } }); w.setWebChromeClient(new WebChromeClient() { public void onPermissionRequest(PermissionRequest r) { r.grant(r.getResources()); } }); setContentView(w); w.loadUrl(\"" + url + "\"); } public void onBackPressed() { if (w != null && w.canGoBack()) w.goBack(); else super.onBackPressed(); } }";
-          fs.writeFileSync("app/src/main/java/ru/rmrp/kpk/MainActivity.java", java);
+      - name: Generate Android App
+        run: |
+          node -e '
+            const fs = require("fs");
+            fs.mkdirSync("app/src/main/java/ru/rmrp/kpk", { recursive: true });
+            fs.writeFileSync("gradle.properties", "org.gradle.jvmargs=-Xmx2g\n");
+            fs.writeFileSync("settings.gradle", "rootProject.name = \"KPK\"\ninclude \":app\"\n");
+            fs.writeFileSync("build.gradle", "buildscript { repositories { google(); mavenCentral() } dependencies { classpath \"com.android.tools.build:gradle:8.2.2\" } }\nallprojects { repositories { google(); mavenCentral() } }\n");
+            fs.writeFileSync("app/build.gradle", "plugins { id \"com.android.application\" }\nandroid { namespace \"ru.rmrp.kpk\"; compileSdk 34; defaultConfig { applicationId \"ru.rmrp.kpk.kutuzovsky\"; minSdk 24; targetSdk 34; versionCode 4; versionName \"1.3\" } compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 } }\n");
+            fs.writeFileSync("app/src/main/AndroidManifest.xml", "<manifest xmlns:android=\"http://android.com\"><uses-permission android:name=\"android.permission.INTERNET\"/><uses-permission android:name=\"android.permission.RECORD_AUDIO\"/><application android:label=\"КПК Кутузовский\" android:usesCleartextTraffic=\"true\" android:theme=\"@android:style/Theme.NoTitleBar\"><activity android:name=\".MainActivity\" android:exported=\"true\" android:configChanges=\"orientation|screenSize|keyboardHidden\"><intent-filter><action android:name=\"android.intent.action.MAIN\"/><category android:name=\"android.intent.category.LAUNCHER\"/></intent-filter></activity></application></manifest>");
+            const url = ["https:", "", "kpk-rmrp.a-belenkov2506.workers.dev"].join("/") + "/";
+            const java = "package ru.rmrp.kpk; import android.app.Activity; import android.os.Bundle; import android.webkit.*; public class MainActivity extends Activity { private WebView w; protected void onCreate(Bundle b) { super.onCreate(b); w = new WebView(this); WebSettings s = w.getSettings(); s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true); s.setDatabaseEnabled(true); w.setWebViewClient(new WebViewClient() { public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) { v.loadUrl(r.getUrl().toString()); return true; } }); w.setWebChromeClient(new WebChromeClient() { public void onPermissionRequest(PermissionRequest r) { r.grant(r.getResources()); } }); setContentView(w); w.loadUrl(\"" + url + "\"); } public void onBackPressed() { if (w != null && w.canGoBack()) w.goBack(); else super.onBackPressed(); } }";
+            fs.writeFileSync("app/src/main/java/ru/rmrp/kpk/MainActivity.java", java);
           '
 
       - name: Build Debug APK
