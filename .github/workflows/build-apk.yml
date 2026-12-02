@@ -33,7 +33,6 @@ jobs:
           mkdir -p app/src/main/res/values
           pip install -q Pillow || true
           python3 -c '
-          import os
           out = "app/src/main/res/drawable/icon.png"
           from PIL import Image
           Image.open("icon.png").convert("RGBA").resize((192, 192), Image.LANCZOS).save(out, "PNG")
@@ -66,8 +65,11 @@ jobs:
           import android.webkit.WebViewClient;
           import android.widget.Button;
           import android.widget.FrameLayout;
+          import android.widget.ImageView;
           import android.widget.LinearLayout;
+          import android.widget.ProgressBar;
           import android.widget.TextView;
+          import android.widget.Toast;
 
           public class MainActivity extends Activity {
               private static final String[] SERVERS = new String[]{
@@ -75,18 +77,29 @@ jobs:
                   "https://kpk-rmrp.onrender.com"
               };
 
+              private static final String[] SERVER_NAMES = new String[]{
+                  "Основной шлюз (РФ без ВПН)",
+                  "Резервный сервер (Render)"
+              };
+
               private WebView webView;
-              private LinearLayout errorBox;
+              private LinearLayout splashOverlay;
+              private LinearLayout offlineOverlay;
+              private TextView statusText;
+              private TextView offlineDetailText;
+
               private int serverIndex = 0;
+              private int attemptCount = 1;
               private boolean pageLoaded = false;
+              private long lastBackTime = 0L;
               private final Handler handler = new Handler(Looper.getMainLooper());
 
-              private final Runnable timeoutTask = new Runnable() {
+              private final Runnable timeoutRunnable = new Runnable() {
                   @Override
                   public void run() {
                       if (!pageLoaded) {
                           webView.stopLoading();
-                          tryNextServer();
+                          tryNextServer("Превышено время ожидания (12 сек)");
                       }
                   }
               };
@@ -120,8 +133,9 @@ jobs:
                       @Override
                       public void onPageFinished(WebView view, String url) {
                           pageLoaded = true;
-                          handler.removeCallbacks(timeoutTask);
-                          errorBox.setVisibility(View.GONE);
+                          handler.removeCallbacks(timeoutRunnable);
+                          splashOverlay.setVisibility(View.GONE);
+                          offlineOverlay.setVisibility(View.GONE);
                       }
 
                       @Override
@@ -129,53 +143,126 @@ jobs:
                           WebView view, WebResourceRequest req, WebResourceError err
                       ) {
                           if (req.isForMainFrame()) {
-                              handler.removeCallbacks(timeoutTask);
-                              tryNextServer();
+                              handler.removeCallbacks(timeoutRunnable);
+                              String reason = err != null && err.getDescription() != null
+                                  ? err.getDescription().toString()
+                                  : "Ошибка соединения";
+                              tryNextServer(reason);
                           }
                       }
                   });
 
-                  errorBox = new LinearLayout(this);
-                  errorBox.setOrientation(LinearLayout.VERTICAL);
-                  errorBox.setGravity(Gravity.CENTER);
-                  errorBox.setBackgroundColor(Color.parseColor("#0f172a"));
-                  errorBox.setVisibility(View.GONE);
+                  splashOverlay = new LinearLayout(this);
+                  splashOverlay.setOrientation(LinearLayout.VERTICAL);
+                  splashOverlay.setGravity(Gravity.CENTER);
+                  splashOverlay.setBackgroundColor(Color.parseColor("#0f172a"));
+                  splashOverlay.setPadding(48, 48, 48, 48);
 
-                  TextView msg = new TextView(this);
-                  msg.setText("Нет связи с сервером КПК");
-                  msg.setTextColor(Color.WHITE);
-                  msg.setTextSize(18f);
-                  msg.setGravity(Gravity.CENTER);
-                  errorBox.addView(msg);
+                  ImageView logo = new ImageView(this);
+                  logo.setImageResource(R.drawable.icon);
+                  LinearLayout.LayoutParams logoLp = new LinearLayout.LayoutParams(220, 220);
+                  logoLp.bottomMargin = 32;
+                  splashOverlay.addView(logo, logoLp);
+
+                  TextView title = new TextView(this);
+                  title.setText("Служебный КПК | RMRP");
+                  title.setTextColor(Color.WHITE);
+                  title.setTextSize(22f);
+                  title.setGravity(Gravity.CENTER);
+                  splashOverlay.addView(title);
+
+                  TextView sub = new TextView(this);
+                  sub.setText("Сервер: Кутузовский");
+                  sub.setTextColor(Color.parseColor("#38bdf8"));
+                  sub.setTextSize(15f);
+                  sub.setGravity(Gravity.CENTER);
+                  LinearLayout.LayoutParams subLp = new LinearLayout.LayoutParams(
+                      LinearLayout.LayoutParams.WRAP_CONTENT,
+                      LinearLayout.LayoutParams.WRAP_CONTENT
+                  );
+                  subLp.bottomMargin = 36;
+                  splashOverlay.addView(sub, subLp);
+
+                  ProgressBar spinner = new ProgressBar(this);
+                  LinearLayout.LayoutParams spLp = new LinearLayout.LayoutParams(96, 96);
+                  spLp.bottomMargin = 24;
+                  splashOverlay.addView(spinner, spLp);
+
+                  statusText = new TextView(this);
+                  statusText.setText("Подключение к базе МВД... Попытка 1");
+                  statusText.setTextColor(Color.parseColor("#94a3b8"));
+                  statusText.setTextSize(14f);
+                  statusText.setGravity(Gravity.CENTER);
+                  splashOverlay.addView(statusText);
+
+                  offlineOverlay = new LinearLayout(this);
+                  offlineOverlay.setOrientation(LinearLayout.VERTICAL);
+                  offlineOverlay.setGravity(Gravity.CENTER);
+                  offlineOverlay.setBackgroundColor(Color.parseColor("#0f172a"));
+                  offlineOverlay.setPadding(48, 48, 48, 48);
+                  offlineOverlay.setVisibility(View.GONE);
+
+                  TextView offTitle = new TextView(this);
+                  offTitle.setText("Нет связи с сервером КПК");
+                  offTitle.setTextColor(Color.WHITE);
+                  offTitle.setTextSize(20f);
+                  offTitle.setGravity(Gravity.CENTER);
+                  offlineOverlay.addView(offTitle);
+
+                  offlineDetailText = new TextView(this);
+                  offlineDetailText.setText("Проверьте интернет или повторите попытку");
+                  offlineDetailText.setTextColor(Color.parseColor("#94a3b8"));
+                  offlineDetailText.setTextSize(14f);
+                  offlineDetailText.setGravity(Gravity.CENTER);
+                  LinearLayout.LayoutParams detLp = new LinearLayout.LayoutParams(
+                      LinearLayout.LayoutParams.WRAP_CONTENT,
+                      LinearLayout.LayoutParams.WRAP_CONTENT
+                  );
+                  detLp.topMargin = 16;
+                  detLp.bottomMargin = 36;
+                  offlineOverlay.addView(offlineDetailText, detLp);
 
                   Button retry = new Button(this);
-                  retry.setText("Повторить");
+                  retry.setText("🔄 Повторить подключение");
+                  retry.setBackgroundColor(Color.parseColor("#2563eb"));
+                  retry.setTextColor(Color.WHITE);
+                  retry.setPadding(48, 24, 48, 24);
                   retry.setOnClickListener(v -> {
                       serverIndex = 0;
-                      errorBox.setVisibility(View.GONE);
+                      attemptCount++;
+                      offlineOverlay.setVisibility(View.GONE);
+                      splashOverlay.setVisibility(View.VISIBLE);
                       loadCurrentServer();
                   });
-                  errorBox.addView(retry);
+                  offlineOverlay.addView(retry);
 
                   root.addView(webView);
-                  root.addView(errorBox);
+                  root.addView(splashOverlay);
+                  root.addView(offlineOverlay);
                   setContentView(root);
                   loadCurrentServer();
               }
 
               private void loadCurrentServer() {
                   pageLoaded = false;
-                  handler.removeCallbacks(timeoutTask);
-                  handler.postDelayed(timeoutTask, 12000);
+                  handler.removeCallbacks(timeoutRunnable);
+                  String srvName = SERVER_NAMES[serverIndex];
+                  statusText.setText(
+                      "Попытка " + attemptCount + " • Узел " + (serverIndex + 1) + "/" + SERVERS.length + "\n" + srvName
+                  );
+                  handler.postDelayed(timeoutRunnable, 12000);
                   webView.loadUrl(SERVERS[serverIndex]);
               }
 
-              private void tryNextServer() {
+              private void tryNextServer(String reason) {
                   if (serverIndex + 1 < SERVERS.length) {
                       serverIndex++;
-                      loadCurrentServer();
+                      statusText.setText("Переключение на резервный сервер... (" + reason + ")");
+                      handler.postDelayed(this::loadCurrentServer, 700);
                   } else {
-                      errorBox.setVisibility(View.VISIBLE);
+                      splashOverlay.setVisibility(View.GONE);
+                      offlineDetailText.setText("Все серверы недоступны (" + reason + ")");
+                      offlineOverlay.setVisibility(View.VISIBLE);
                   }
               }
 
@@ -184,7 +271,13 @@ jobs:
                   if (webView.canGoBack()) {
                       webView.goBack();
                   } else {
-                      super.onBackPressed();
+                      long now = System.currentTimeMillis();
+                      if (now - lastBackTime < 2000) {
+                          super.onBackPressed();
+                      } else {
+                          lastBackTime = now;
+                          Toast.makeText(this, "Нажмите «Назад» ещё раз для выхода", Toast.LENGTH_SHORT).show();
+                      }
                   }
               }
           }
