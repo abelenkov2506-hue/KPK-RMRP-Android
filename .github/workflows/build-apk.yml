@@ -19,16 +19,11 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Accept Android Licenses
-        run: yes | sdkmanager --licenses > /dev/null 2>&1 || true
-
       - name: Install Build Tools 34
         run: |
-          sdkmanager "platforms;android-34"
-          sdkmanager "build-tools;34.0.0"
+          SDK_MGR="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDK_MGR" --licenses > /dev/null 2>&1 || true
+          "$SDK_MGR" "platforms;android-34" "build-tools;34.0.0"
       - name: Create Android Project Structure
         run: |
           PKG="app/src/main/java/ru/rmrp/kpk/kutuzovsky"
