@@ -24,18 +24,18 @@ jobs:
           SDK_MGR="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
           yes | "$SDK_MGR" --licenses > /dev/null 2>&1 || true
           "$SDK_MGR" "platforms;android-34" "build-tools;34.0.0"
+
       - name: Create Android Project Structure
         run: |
           PKG="app/src/main/java/ru/rmrp/kpk/kutuzovsky"
           mkdir -p "$PKG"
           mkdir -p app/src/main/res/drawable
           mkdir -p app/src/main/res/values
-
           if [ -f "icon.png" ]; then
             cp icon.png app/src/main/res/drawable/icon.png
           fi
 
-           - name: Create AndroidManifest.xml
+      - name: Create AndroidManifest.xml
         run: |
           python3 -c '
           xml = """<?xml version="1.0" encoding="utf-8"?>
@@ -67,6 +67,7 @@ jobs:
           </manifest>"""
           open("app/src/main/AndroidManifest.xml", "w").write(xml)
           '
+
 
       - name: Create MainActivity.java (Part 1)
         run: |
