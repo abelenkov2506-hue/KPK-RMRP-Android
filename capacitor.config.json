@@ -3,11 +3,12 @@
   "appName": "KPK Kutuzovsky",
   "webDir": "www",
   "server": {
-    "url": "https://workers.dev",
+    "url": "https://kpk-rmrp.a-belenkov2506.workers.dev",
     "cleartext": true,
     "allowNavigation": [
       "kpk-rmrp.a-belenkov2506.workers.dev",
       "*.workers.dev",
+      "*.onrender.com",
       "*.vercel.app"
     ]
   },
