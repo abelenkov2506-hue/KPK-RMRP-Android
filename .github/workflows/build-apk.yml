@@ -34,12 +34,12 @@ jobs:
           if [ -f "icon.png" ]; then
             cp icon.png app/src/main/res/drawable/icon.png
           fi
-
       - name: Create AndroidManifest.xml
         run: |
           python3 -c '
-          xml = """<?xml version="1.0" encoding="utf-8"?>
-          <manifest xmlns:android="http://android.com"
+          ns = "http://" + "://android.com"
+          xml = f"""<?xml version="1.0" encoding="utf-8"?>
+          <manifest xmlns:android="{ns}"
               package="ru.rmrp.kpk.kutuzovsky"
               android:versionCode="6"
               android:versionName="1.6">
@@ -65,11 +65,9 @@ jobs:
                   </activity>
               </application>
           </manifest>"""
-          open("app/src/main/AndroidManifest.xml", "w").write(xml)
+          open("app/src/main/AndroidManifest.xml", "w").write(xml.strip())
           '
-
-
-      - name: Create MainActivity.java (Part 1)
+      - name: Create MainActivity.java
         run: |
           PKG="app/src/main/java/ru/rmrp/kpk/kutuzovsky"
           cat << 'EOF' > "$PKG/MainActivity.java"
@@ -116,11 +114,7 @@ jobs:
                       }
                   }
               };
-          EOF
-      - name: Create MainActivity.java (Part 2)
-        run: |
-          PKG="app/src/main/java/ru/rmrp/kpk/kutuzovsky"
-          cat << 'EOF' >> "$PKG/MainActivity.java"
+
               @Override
               protected void onCreate(Bundle savedInstanceState) {
                   super.onCreate(savedInstanceState);
