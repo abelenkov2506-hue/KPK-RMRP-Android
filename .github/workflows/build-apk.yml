@@ -35,39 +35,10 @@ jobs:
             cp icon.png app/src/main/res/drawable/icon.png
           fi
 
-           - name: Create AndroidManifest.xml
+      - name: Create AndroidManifest.xml
         run: |
           echo "PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0idXRmLTgiPz4KPG1hbmlmZXN0IHhtbG5zOmFuZHJvaWQ9Imh0dHA6Ly9zY2hlbWFzLmFuZHJvaWQuY29tL2Fway9yZXMvYW5kcm9pZCIKICAgIHBhY2thZ2U9InJ1LnJtcnAua3BrLmt1dHV6b3Zza3kiCiAgICBhbmRyb2lkOnZlcnNpb25Db2RlPSI2IgogICAgYW5kcm9pZDp2ZXJzaW9uTmFtZT0iMS42Ij4KICAgIDx1c2VzLXNkayBhbmRyb2lkOm1pblNka1ZlcnNpb249IjI0IiBhbmRyb2lkOnRhcmdldFNka1ZlcnNpb249IjM0IiAvPgogICAgPHVzZXMtcGVybWlzc2lvbiBhbmRyb2lkOm5hbWU9ImFuZHJvaWQucGVybWlzc2lvbi5JTlRFUk5FVCIgLz4KICAgIDx1c2VzLXBlcm1pc3Npb24gYW5kcm9pZDpuYW1lPSJhbmRyb2lkLnBlcm1pc3Npb24uQUNDRVNTX05FVFdPUktfU1RBVEUiIC8+CiAgICA8dXNlcy1wZXJtaXNzaW9uIGFuZHJvaWQ6bmFtZT0iYW5kcm9pZC5wZXJtaXNzaW9uLlJFQ09SRF9BVURJTyIgLz4KICAgIDx1c2VzLXBlcm1pc3Npb24gYW5kcm9pZDpuYW1lPSJhbmRyb2lkLnBlcm1pc3Npb24uTU9ESUZZX0FVRElPX1NFVFRJTkdTIiAvPgogICAgPGFwcGxpY2F0aW9uCiAgICAgICAgYW5kcm9pZDpsYWJlbD0i0KHQu9GD0LbQtdCx0L3Ri9C5INCa0J/QmiIKICAgICAgICBhbmRyb2lkOmljb249IkBkcmF3YWJsZS9pY29uIgogICAgICAgIGFuZHJvaWQ6dXNlc0NsZWFydGV4dFRyYWZmaWM9InRydWUiCiAgICAgICAgYW5kcm9pZDpoYXJkd2FyZUFjY2VsZXJhdGVkPSJ0cnVlIgogICAgICAgIGFuZHJvaWQ6dGhlbWU9IkBhbmRyb2lkOnN0eWxlL1RoZW1lLk5vVGl0bGVCYXIiPgogICAgICAgIDxhY3Rpdml0eQogICAgICAgICAgICBhbmRyb2lkOm5hbWU9Ii5NYWluQWN0aXZpdHkiCiAgICAgICAgICAgIGFuZHJvaWQ6ZXhwb3J0ZWQ9InRydWUiCiAgICAgICAgICAgIGFuZHJvaWQ6Y29uZmlnQ2hhbmdlcz0ib3JpZW50YXRpb258c2NyZWVuU2l6ZXxrZXlib2FyZEhpZGRlbiI+CiAgICAgICAgICAgIDxpbnRlbnQtZmlsdGVyPgogICAgICAgICAgICAgICAgPGFjdGlvbiBhbmRyb2lkOm5hbWU9ImFuZHJvaWQuaW50ZW50LmFjdGlvbi5NQUlOIiAvPgogICAgICAgICAgICAgICAgPGNhdGVnb3J5IGFuZHJvaWQ6bmFtZT0iYW5kcm9pZC5pbnRlbnQuY2F0ZWdvcnkuTEFVTkNIRVIiIC8+CiAgICAgICAgICAgIDwvaW50ZW50LWZpbHRlcj4KICAgICAgICA8L2FjdGl2aXR5PgogICAgPC9hcHBsaWNhdGlvbj4KPC9tYW5pZmVzdD4K" | base64 -d > app/src/main/AndroidManifest.xml
 
-          import xml.etree.ElementTree as ET
-          NS = "http:" + "//://android.com"
-          A = "{" + NS + "}"
-          ET.register_namespace("android", NS)
-          m = ET.Element("manifest", {
-              "package": "ru.rmrp.kpk.kutuzovsky",
-              A + "versionCode": "6",
-              A + "versionName": "1.6"
-          })
-          ET.SubElement(m, "uses-sdk", {A + "minSdkVersion": "24", A + "targetSdkVersion": "34"})
-          for p in ["INTERNET", "ACCESS_NETWORK_STATE", "RECORD_AUDIO", "MODIFY_AUDIO_SETTINGS"]:
-              ET.SubElement(m, "uses-permission", {A + "name": "android.permission." + p})
-          app = ET.SubElement(m, "application", {
-              A + "label": "Служебный КПК",
-              A + "icon": "@drawable/icon",
-              A + "usesCleartextTraffic": "true",
-              A + "hardwareAccelerated": "true",
-              A + "theme": "@android:style/Theme.NoTitleBar"
-          })
-          act = ET.SubElement(app, "activity", {
-              A + "name": ".MainActivity",
-              A + "exported": "true",
-              A + "configChanges": "orientation|screenSize|keyboardHidden"
-          })
-          flt = ET.SubElement(act, "intent-filter")
-          ET.SubElement(flt, "action", {A + "name": "android.intent.action.MAIN"})
-          ET.SubElement(flt, "category", {A + "name": "android.intent.category.LAUNCHER"})
-          ET.ElementTree(m).write("app/src/main/AndroidManifest.xml", encoding="utf-8", xml_declaration=True)
-          '
       - name: Create MainActivity.java
         run: |
           PKG="app/src/main/java/ru/rmrp/kpk/kutuzovsky"
@@ -96,8 +67,8 @@ jobs:
 
           public class MainActivity extends Activity {
               private static final String[] SERVERS = new String[]{
-                  "https://workers.dev",
-                  "https://onrender.com"
+                  "https://kpk-rmrp.a-belenkov2506.workers.dev",
+                  "https://kpk-rmrp.onrender.com"
               };
 
               private WebView webView;
@@ -214,6 +185,7 @@ jobs:
               }
           }
           EOF
+
       - name: Compile and Sign Release APK
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
