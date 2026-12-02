@@ -25,22 +25,29 @@ jobs:
           yes | "$SDK_MGR" --licenses > /dev/null 2>&1 || true
           "$SDK_MGR" "platforms;android-34" "build-tools;34.0.0"
 
-      - name: Create Android Project Structure
+      - name: Prepare Structure and Icon
         run: |
           PKG="app/src/main/java/ru/rmrp/kpk/kutuzovsky"
           mkdir -p "$PKG"
           mkdir -p app/src/main/res/drawable
-          mkdir -p app/src/main/res/values
-          pip install -q Pillow || true
+          pip install pillow -q || true
           python3 -c '
+          import os
+          from PIL import Image, ImageDraw
           out = "app/src/main/res/drawable/icon.png"
-          from PIL import Image
-          Image.open("icon.png").convert("RGBA").resize((192, 192), Image.LANCZOS).save(out, "PNG")
+          if os.path.exists("icon.png"):
+              im = Image.open("icon.png").convert("RGBA")
+              im.resize((192, 192)).save(out, "PNG")
+          else:
+              im = Image.new("RGBA", (192, 192), (15, 23, 42, 255))
+              d = ImageDraw.Draw(im)
+              d.rounded_rectangle([16, 16, 176, 176], radius=36, fill=(37, 99, 235, 255))
+              im.save(out, "PNG")
           '
 
       - name: Create AndroidManifest.xml
         run: |
-          echo "PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0idXRmLTgiPz4KPG1hbmlmZXN0IHhtbG5zOmFuZHJvaWQ9Imh0dHA6Ly9zY2hlbWFzLmFuZHJvaWQuY29tL2Fway9yZXMvYW5kcm9pZCIKICAgIHBhY2thZ2U9InJ1LnJtcnAua3BrLmt1dHV6b3Zza3kiCiAgICBhbmRyb2lkOnZlcnNpb25Db2RlPSI3IgogICAgYW5kcm9pZDp2ZXJzaW9uTmFtZT0iMS43Ij4KICAgIDx1c2VzLXNkayBhbmRyb2lkOm1pblNka1ZlcnNpb249IjI0IiBhbmRyb2lkOnRhcmdldFNka1ZlcnNpb249IjM0IiAvPgogICAgPHVzZXMtcGVybWlzc2lvbiBhbmRyb2lkOm5hbWU9ImFuZHJvaWQucGVybWlzc2lvbi5JTlRFUk5FVCIgLz4KICAgIDx1c2VzLXBlcm1pc3Npb24gYW5kcm9pZDpuYW1lPSJhbmRyb2lkLnBlcm1pc3Npb24uQUNDRVNTX05FVFdPUktfU1RBVEUiIC8+CiAgICA8dXNlcy1wZXJtaXNzaW9uIGFuZHJvaWQ6bmFtZT0iYW5kcm9pZC5wZXJtaXNzaW9uLlJFQ09SRF9BVURJTyIgLz4KICAgIDx1c2VzLXBlcm1pc3Npb24gYW5kcm9pZDpuYW1lPSJhbmRyb2lkLnBlcm1pc3Npb24uTU9ESUZZX0FVRElPX1NFVFRJTkdTIiAvPgogICAgPGFwcGxpY2F0aW9uCiAgICAgICAgYW5kcm9pZDpsYWJlbD0i0KHQu9GD0LbQtdCx0L3Ri9C5INCa0J/QmiIKICAgICAgICBhbmRyb2lkOmljb249IkBkcmF3YWJsZS9pY29uIgogICAgICAgIGFuZHJvaWQ6dXNlc0NsZWFydGV4dFRyYWZmaWM9InRydWUiCiAgICAgICAgYW5kcm9pZDpoYXJkd2FyZUFjY2VsZXJhdGVkPSJ0cnVlIgogICAgICAgIGFuZHJvaWQ6dGhlbWU9IkBhbmRyb2lkOnN0eWxlL1RoZW1lLk5vVGl0bGVCYXIiPgogICAgICAgIDxhY3Rpdml0eQogICAgICAgICAgICBhbmRyb2lkOm5hbWU9Ii5NYWluQWN0aXZpdHkiCiAgICAgICAgICAgIGFuZHJvaWQ6ZXhwb3J0ZWQ9InRydWUiCiAgICAgICAgICAgIGFuZHJvaWQ6Y29uZmlnQ2hhbmdlcz0ib3JpZW50YXRpb258c2NyZWVuU2l6ZXxrZXlib2FyZEhpZGRlbiI+CiAgICAgICAgICAgIDxpbnRlbnQtZmlsdGVyPgogICAgICAgICAgICAgICAgPGFjdGlvbiBhbmRyb2lkOm5hbWU9ImFuZHJvaWQuaW50ZW50LmFjdGlvbi5NQUlOIiAvPgogICAgICAgICAgICAgICAgPGNhdGVnb3J5IGFuZHJvaWQ6bmFtZT0iYW5kcm9pZC5pbnRlbnQuY2F0ZWdvcnkuTEFVTkNIRVIiIC8+CiAgICAgICAgICAgIDwvaW50ZW50LWZpbHRlcj4KICAgICAgICA8L2FjdGl2aXR5PgogICAgPC9hcHBsaWNhdGlvbj4KPC9tYW5pZmVzdD4K" | base64 -d > app/src/main/AndroidManifest.xml
+          echo "PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0idXRmLTgiPz4KPG1hbmlmZXN0IHhtbG5zOmFuZHJvaWQ9Imh0dHA6Ly9zY2hlbWFzLmFuZHJvaWQuY29tL2Fway9yZXMvYW5kcm9pZCIKICAgIHBhY2thZ2U9InJ1LnJtcnAua3BrLmt1dHV6b3Zza3kiCiAgICBhbmRyb2lkOnZlcnNpb25Db2RlPSI4IgogICAgYW5kcm9pZDp2ZXJzaW9uTmFtZT0iMS44Ij4KICAgIDx1c2VzLXNkayBhbmRyb2lkOm1pblNka1ZlcnNpb249IjI0IiBhbmRyb2lkOnRhcmdldFNka1ZlcnNpb249IjM0IiAvPgogICAgPHVzZXMtcGVybWlzc2lvbiBhbmRyb2lkOm5hbWU9ImFuZHJvaWQucGVybWlzc2lvbi5JTlRFUk5FVCIgLz4KICAgIDx1c2VzLXBlcm1pc3Npb24gYW5kcm9pZDpuYW1lPSJhbmRyb2lkLnBlcm1pc3Npb24uQUNDRVNTX05FVFdPUktfU1RBVEUiIC8+CiAgICA8dXNlcy1wZXJtaXNzaW9uIGFuZHJvaWQ6bmFtZT0iYW5kcm9pZC5wZXJtaXNzaW9uLlJFQ09SRF9BVURJTyIgLz4KICAgIDx1c2VzLXBlcm1pc3Npb24gYW5kcm9pZDpuYW1lPSJhbmRyb2lkLnBlcm1pc3Npb24uTU9ESUZZX0FVRElPX1NFVFRJTkdTIiAvPgogICAgPGFwcGxpY2F0aW9uCiAgICAgICAgYW5kcm9pZDpsYWJlbD0i0KHQu9GD0LbQtdCx0L3Ri9C5INCa0J/QmiIKICAgICAgICBhbmRyb2lkOmljb249IkBkcmF3YWJsZS9pY29uIgogICAgICAgIGFuZHJvaWQ6dXNlc0NsZWFydGV4dFRyYWZmaWM9InRydWUiCiAgICAgICAgYW5kcm9pZDpoYXJkd2FyZUFjY2VsZXJhdGVkPSJ0cnVlIgogICAgICAgIGFuZHJvaWQ6dGhlbWU9IkBhbmRyb2lkOnN0eWxlL1RoZW1lLk5vVGl0bGVCYXIiPgogICAgICAgIDxhY3Rpdml0eQogICAgICAgICAgICBhbmRyb2lkOm5hbWU9Ii5NYWluQWN0aXZpdHkiCiAgICAgICAgICAgIGFuZHJvaWQ6ZXhwb3J0ZWQ9InRydWUiCiAgICAgICAgICAgIGFuZHJvaWQ6Y29uZmlnQ2hhbmdlcz0ib3JpZW50YXRpb258c2NyZWVuU2l6ZXxrZXlib2FyZEhpZGRlbiI+CiAgICAgICAgICAgIDxpbnRlbnQtZmlsdGVyPgogICAgICAgICAgICAgICAgPGFjdGlvbiBhbmRyb2lkOm5hbWU9ImFuZHJvaWQuaW50ZW50LmFjdGlvbi5NQUlOIiAvPgogICAgICAgICAgICAgICAgPGNhdGVnb3J5IGFuZHJvaWQ6bmFtZT0iYW5kcm9pZC5pbnRlbnQuY2F0ZWdvcnkuTEFVTkNIRVIiIC8+CiAgICAgICAgICAgIDwvaW50ZW50LWZpbHRlcj4KICAgICAgICA8L2FjdGl2aXR5PgogICAgPC9hcHBsaWNhdGlvbj4KPC9tYW5pZmVzdD4K" | base64 -d > app/src/main/AndroidManifest.xml
 
       - name: Create MainActivity.java
         run: |
@@ -76,34 +83,34 @@ jobs:
 
           public class MainActivity extends Activity {
               private static final String[] SERVERS = new String[]{
-                  "https://kpk-rmrp.a-belenkov2506.workers.dev/",
-                  "https://kpk-rmrp.onrender.com/"
+                  "https://kpk-rmrp-alex-dev2506.msk1.amvera.tech",
+                  "https://kpk-rmrp.a-belenkov2506.workers.dev",
+                  "https://kpk-rmrp.onrender.com"
               };
 
-              private static final String[] SERVER_NAMES = new String[]{
-                  "Основной шлюз (РФ без ВПН)",
-                  "Резервный сервер (Render)"
+              private static final String[] NODE_NAMES = new String[]{
+                  "Узел 1/3 (РФ Amvera без ВПН)",
+                  "Узел 2/3 (Шлюз Cloudflare)",
+                  "Узел 3/3 (Резервный Render)"
               };
 
               private WebView webView;
               private LinearLayout splashOverlay;
-              private LinearLayout offlineOverlay;
+              private LinearLayout errorBox;
               private TextView statusText;
-              private TextView offlineDetailText;
-
               private int serverIndex = 0;
-              private int attemptCount = 1;
+              private int attemptCount = 0;
               private boolean pageLoaded = false;
               private boolean hadError = false;
               private long lastBackTime = 0L;
               private final Handler handler = new Handler(Looper.getMainLooper());
 
-              private final Runnable timeoutRunnable = new Runnable() {
+              private final Runnable timeoutTask = new Runnable() {
                   @Override
                   public void run() {
                       if (!pageLoaded) {
                           webView.stopLoading();
-                          tryNextServer("Превышено время ожидания (15 сек)");
+                          tryNextServer();
                       }
                   }
               };
@@ -127,15 +134,12 @@ jobs:
                   s.setJavaScriptEnabled(true);
                   s.setDomStorageEnabled(true);
                   s.setDatabaseEnabled(true);
-                  s.setAllowFileAccess(true);
-                  s.setAllowContentAccess(true);
-                  s.setLoadWithOverviewMode(true);
-                  s.setUseWideViewPort(true);
-                  s.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
                   s.setCacheMode(WebSettings.LOAD_DEFAULT);
+                  s.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
                   s.setMediaPlaybackRequiresUserGesture(false);
                   s.setUserAgentString(
-                      "Mozilla/5.0 (Linux; Android 13; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36"
+                      "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 " +
+                      "(KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36"
                   );
 
                   webView.setWebChromeClient(new WebChromeClient() {
@@ -147,36 +151,30 @@ jobs:
 
                   webView.setWebViewClient(new WebViewClient() {
                       @Override
-                      public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
-                          return false;
+                      public void onReceivedSslError(
+                          WebView v, SslErrorHandler h, SslError e
+                      ) {
+                          h.proceed();
                       }
 
                       @Override
                       public void onPageFinished(WebView view, String url) {
-                          if (!hadError && url != null && !url.equals("about:blank")) {
+                          if (!hadError) {
                               pageLoaded = true;
-                              handler.removeCallbacks(timeoutRunnable);
+                              handler.removeCallbacks(timeoutTask);
                               splashOverlay.setVisibility(View.GONE);
-                              offlineOverlay.setVisibility(View.GONE);
+                              errorBox.setVisibility(View.GONE);
                           }
-                      }
-
-                      @Override
-                      public void onReceivedSslError(WebView view, SslErrorHandler sslHandler, SslError error) {
-                          sslHandler.proceed();
                       }
 
                       @Override
                       public void onReceivedError(
                           WebView view, WebResourceRequest req, WebResourceError err
                       ) {
-                          if (req != null && req.isForMainFrame()) {
+                          if (req.isForMainFrame()) {
                               hadError = true;
-                              handler.removeCallbacks(timeoutRunnable);
-                              String reason = err != null && err.getDescription() != null
-                                  ? err.getDescription().toString()
-                                  : "Ошибка соединения";
-                              tryNextServer(reason);
+                              handler.removeCallbacks(timeoutTask);
+                              tryNextServer();
                           }
                       }
                   });
@@ -185,13 +183,12 @@ jobs:
                   splashOverlay.setOrientation(LinearLayout.VERTICAL);
                   splashOverlay.setGravity(Gravity.CENTER);
                   splashOverlay.setBackgroundColor(Color.parseColor("#0f172a"));
-                  splashOverlay.setPadding(48, 48, 48, 48);
 
                   ImageView logo = new ImageView(this);
                   logo.setImageResource(R.drawable.icon);
-                  LinearLayout.LayoutParams logoLp = new LinearLayout.LayoutParams(220, 220);
-                  logoLp.bottomMargin = 32;
-                  splashOverlay.addView(logo, logoLp);
+                  LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(220, 220);
+                  lp.bottomMargin = 32;
+                  splashOverlay.addView(logo, lp);
 
                   TextView title = new TextView(this);
                   title.setText("Служебный КПК | RMRP");
@@ -202,72 +199,50 @@ jobs:
 
                   TextView sub = new TextView(this);
                   sub.setText("Сервер: Кутузовский");
-                  sub.setTextColor(Color.parseColor("#38bdf8"));
+                  sub.setTextColor(Color.parseColor("#94a3b8"));
                   sub.setTextSize(15f);
                   sub.setGravity(Gravity.CENTER);
-                  LinearLayout.LayoutParams subLp = new LinearLayout.LayoutParams(
-                      LinearLayout.LayoutParams.WRAP_CONTENT,
-                      LinearLayout.LayoutParams.WRAP_CONTENT
-                  );
-                  subLp.bottomMargin = 36;
-                  splashOverlay.addView(sub, subLp);
+                  splashOverlay.addView(sub);
 
-                  ProgressBar spinner = new ProgressBar(this);
-                  LinearLayout.LayoutParams spLp = new LinearLayout.LayoutParams(96, 96);
-                  spLp.bottomMargin = 24;
-                  splashOverlay.addView(spinner, spLp);
+                  ProgressBar pb = new ProgressBar(this);
+                  LinearLayout.LayoutParams pbp = new LinearLayout.LayoutParams(90, 90);
+                  pbp.topMargin = 36;
+                  pbp.bottomMargin = 20;
+                  splashOverlay.addView(pb, pbp);
 
                   statusText = new TextView(this);
-                  statusText.setText("Подключение к базе МВД... Попытка 1");
-                  statusText.setTextColor(Color.parseColor("#94a3b8"));
+                  statusText.setTextColor(Color.parseColor("#38bdf8"));
                   statusText.setTextSize(14f);
                   statusText.setGravity(Gravity.CENTER);
                   splashOverlay.addView(statusText);
 
-                  offlineOverlay = new LinearLayout(this);
-                  offlineOverlay.setOrientation(LinearLayout.VERTICAL);
-                  offlineOverlay.setGravity(Gravity.CENTER);
-                  offlineOverlay.setBackgroundColor(Color.parseColor("#0f172a"));
-                  offlineOverlay.setPadding(48, 48, 48, 48);
-                  offlineOverlay.setVisibility(View.GONE);
+                  errorBox = new LinearLayout(this);
+                  errorBox.setOrientation(LinearLayout.VERTICAL);
+                  errorBox.setGravity(Gravity.CENTER);
+                  errorBox.setBackgroundColor(Color.parseColor("#0f172a"));
+                  errorBox.setVisibility(View.GONE);
 
-                  TextView offTitle = new TextView(this);
-                  offTitle.setText("Нет связи с сервером КПК");
-                  offTitle.setTextColor(Color.WHITE);
-                  offTitle.setTextSize(20f);
-                  offTitle.setGravity(Gravity.CENTER);
-                  offlineOverlay.addView(offTitle);
-
-                  offlineDetailText = new TextView(this);
-                  offlineDetailText.setText("Проверьте интернет или повторите попытку");
-                  offlineDetailText.setTextColor(Color.parseColor("#94a3b8"));
-                  offlineDetailText.setTextSize(14f);
-                  offlineDetailText.setGravity(Gravity.CENTER);
-                  LinearLayout.LayoutParams detLp = new LinearLayout.LayoutParams(
-                      LinearLayout.LayoutParams.WRAP_CONTENT,
-                      LinearLayout.LayoutParams.WRAP_CONTENT
-                  );
-                  detLp.topMargin = 16;
-                  detLp.bottomMargin = 36;
-                  offlineOverlay.addView(offlineDetailText, detLp);
+                  TextView msg = new TextView(this);
+                  msg.setText("Не удалось подключиться к серверам КПК");
+                  msg.setTextColor(Color.WHITE);
+                  msg.setTextSize(18f);
+                  msg.setGravity(Gravity.CENTER);
+                  errorBox.addView(msg);
 
                   Button retry = new Button(this);
-                  retry.setText("🔄 Повторить подключение");
-                  retry.setBackgroundColor(Color.parseColor("#2563eb"));
-                  retry.setTextColor(Color.WHITE);
-                  retry.setPadding(48, 24, 48, 24);
+                  retry.setText("Повторить подключение");
                   retry.setOnClickListener(v -> {
                       serverIndex = 0;
-                      attemptCount++;
-                      offlineOverlay.setVisibility(View.GONE);
+                      attemptCount = 0;
+                      errorBox.setVisibility(View.GONE);
                       splashOverlay.setVisibility(View.VISIBLE);
                       loadCurrentServer();
                   });
-                  offlineOverlay.addView(retry);
+                  errorBox.addView(retry);
 
                   root.addView(webView);
                   root.addView(splashOverlay);
-                  root.addView(offlineOverlay);
+                  root.addView(errorBox);
                   setContentView(root);
                   loadCurrentServer();
               }
@@ -275,24 +250,22 @@ jobs:
               private void loadCurrentServer() {
                   pageLoaded = false;
                   hadError = false;
-                  handler.removeCallbacks(timeoutRunnable);
-                  String srvName = SERVER_NAMES[serverIndex];
+                  attemptCount++;
                   statusText.setText(
-                      "Попытка " + attemptCount + " • Узел " + (serverIndex + 1) + "/" + SERVERS.length + "\n" + srvName
+                      "Попытка " + attemptCount + " • " + NODE_NAMES[serverIndex]
                   );
-                  handler.postDelayed(timeoutRunnable, 15000);
+                  handler.removeCallbacks(timeoutTask);
+                  handler.postDelayed(timeoutTask, 12000);
                   webView.loadUrl(SERVERS[serverIndex]);
               }
 
-              private void tryNextServer(String reason) {
+              private void tryNextServer() {
                   if (serverIndex + 1 < SERVERS.length) {
                       serverIndex++;
-                      statusText.setText("Переключение на резервный сервер... (" + reason + ")");
-                      handler.postDelayed(this::loadCurrentServer, 700);
+                      loadCurrentServer();
                   } else {
                       splashOverlay.setVisibility(View.GONE);
-                      offlineDetailText.setText("Все серверы недоступны (" + reason + ")");
-                      offlineOverlay.setVisibility(View.VISIBLE);
+                      errorBox.setVisibility(View.VISIBLE);
                   }
               }
 
@@ -306,7 +279,9 @@ jobs:
                           super.onBackPressed();
                       } else {
                           lastBackTime = now;
-                          Toast.makeText(this, "Нажмите «Назад» ещё раз для выхода", Toast.LENGTH_SHORT).show();
+                          Toast.makeText(
+                              this, "Нажмите Назад ещё раз для выхода", Toast.LENGTH_SHORT
+                          ).show();
                       }
                   }
               }
@@ -324,27 +299,13 @@ jobs:
           PLATFORM="$ANDROID_HOME/platforms/android-34/android.jar"
           mkdir -p build/gen build/obj build/apk
 
-          "$BUILD_TOOLS/aapt" package -f -m \
-            -J build/gen \
-            -M app/src/main/AndroidManifest.xml \
-            -S app/src/main/res \
-            -I "$PLATFORM"
+          "$BUILD_TOOLS/aapt" package -f -m             -J build/gen             -M app/src/main/AndroidManifest.xml             -S app/src/main/res             -I "$PLATFORM"
 
-          javac -source 1.8 -target 1.8 \
-            -classpath "$PLATFORM" \
-            -d build/obj \
-            build/gen/ru/rmrp/kpk/kutuzovsky/R.java \
-            app/src/main/java/ru/rmrp/kpk/kutuzovsky/MainActivity.java
+          javac -source 1.8 -target 1.8             -classpath "$PLATFORM"             -d build/obj             build/gen/ru/rmrp/kpk/kutuzovsky/R.java             app/src/main/java/ru/rmrp/kpk/kutuzovsky/MainActivity.java
 
-          "$BUILD_TOOLS/d8" --output build/apk \
-            --lib "$PLATFORM" \
-            build/obj/ru/rmrp/kpk/kutuzovsky/*.class
+          "$BUILD_TOOLS/d8" --output build/apk             --lib "$PLATFORM"             build/obj/ru/rmrp/kpk/kutuzovsky/*.class
 
-          "$BUILD_TOOLS/aapt" package -f \
-            -M app/src/main/AndroidManifest.xml \
-            -S app/src/main/res \
-            -I "$PLATFORM" \
-            -F build/apk/unsigned.apk
+          "$BUILD_TOOLS/aapt" package -f             -M app/src/main/AndroidManifest.xml             -S app/src/main/res             -I "$PLATFORM"             -F build/apk/unsigned.apk
 
           cd build/apk
           "$BUILD_TOOLS/aapt" add unsigned.apk classes.dex
@@ -352,13 +313,7 @@ jobs:
           cd ../..
 
           echo "$KEYSTORE_BASE64" | base64 -d > release.keystore
-          "$BUILD_TOOLS/apksigner" sign \
-            --ks release.keystore \
-            --ks-pass "pass:$KEYSTORE_PASSWORD" \
-            --ks-key-alias "$KEY_ALIAS" \
-            --key-pass "pass:$KEY_PASSWORD" \
-            --out KPK-RMRP-Kutuzovsky-release.apk \
-            build/apk/aligned.apk
+          "$BUILD_TOOLS/apksigner" sign             --ks release.keystore             --ks-pass "pass:$KEYSTORE_PASSWORD"             --ks-key-alias "$KEY_ALIAS"             --key-pass "pass:$KEY_PASSWORD"             --out KPK-RMRP-Kutuzovsky-release.apk             build/apk/aligned.apk
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
