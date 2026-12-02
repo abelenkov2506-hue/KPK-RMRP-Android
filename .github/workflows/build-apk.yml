@@ -1,110 +1,87 @@
-name: Build Android APK
+name: Build Release APK for RuStore
 
 on:
-  workflow_dispatch:
   push:
-    branches: [ main, master ]
+    branches: [ main ]
+  workflow_dispatch:
 
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
-      - name: Setup Java 17
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
-          distribution: 'temurin'
           java-version: '17'
+          distribution: 'temurin'
 
-      - name: Build Native WebView APK with Shield Icon
-        env:
-          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
-          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Accept Android Licenses
+        run: yes | sdkmanager --licenses > /dev/null 2>&1 || true
+
+      - name: Install Build Tools 34
         run: |
-          SDK="/usr/local/lib/android/sdk"
-          BT=$(ls -d $SDK/build-tools/* | tail -n 1)
-          JAR="$SDK/platforms/android-34/android.jar"
-          mkdir -p src/ru/rmrp/kpk out obj res/drawable res/mipmap-xxxhdpi
+          sdkmanager "platforms;android-34"
+          sdkmanager "build-tools;34.0.0"
+      - name: Create Android Project Structure
+        run: |
+          PKG="app/src/main/java/ru/rmrp/kpk/kutuzovsky"
+          mkdir -p "$PKG"
+          mkdir -p app/src/main/res/drawable
+          mkdir -p app/src/main/res/values
 
-          cat << 'EOF' > make_icon.py
-          import zlib, struct
+          if [ -f "icon.png" ]; then
+            cp icon.png app/src/main/res/drawable/icon.png
+          fi
 
-          def make_png(w, h):
-              raw = bytearray()
-              cx, cy = w / 2.0, h / 2.0
-              for y in range(h):
-                  raw.append(0)
-                  for x in range(w):
-                      dx = abs(x - cx) / (w * 0.36)
-                      dy = (y - h * 0.16) / (h * 0.68)
-                      in_shield = False
-                      if 0.0 <= dy <= 1.0:
-                          max_w = 1.0 if dy < 0.52 else max(0.0, 1.0 - ((dy - 0.52) / 0.48) ** 1.35)
-                          if dx <= max_w:
-                              in_shield = True
-                      if in_shield:
-                          border = (dy < 0.06) or (dy < 0.52 and dx > 0.86) or (dy >= 0.52 and dx > max_w - 0.12)
-                          if border:
-                              raw.extend((59, 130, 246, 255))
-                          else:
-                              raw.extend((26, 36, 56, 255))
-                      else:
-                          raw.extend((15, 17, 21, 255))
-
-              def chunk(tag, data):
-                  return struct.pack("!I", len(data)) + tag + data + struct.pack("!I", zlib.crc32(tag + data) & 0xffffffff)
-
-              ihdr = struct.pack("!IIBBBBB", w, h, 8, 6, 0, 0, 0)
-              return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", ihdr) + chunk(b"IDAT", zlib.compress(bytes(raw), 9)) + chunk(b"IEND", b"")
-
-          png_data = make_png(192, 192)
-          with open("res/drawable/ic_launcher.png", "wb") as f:
-              f.write(png_data)
-          with open("res/mipmap-xxxhdpi/ic_launcher.png", "wb") as f:
-              f.write(png_data)
-          EOF
-          python3 make_icon.py
-
-          cat << 'EOF' > AndroidManifest.xml
+      - name: Create AndroidManifest.xml
+        run: |
+          cat << 'EOF' > app/src/main/AndroidManifest.xml
           <?xml version="1.0" encoding="utf-8"?>
-          <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-              package="ru.rmrp.kpk"
-              android:versionCode="5"
-              android:versionName="1.5">
-              <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="34" />
-              <uses-permission android:name="android.permission.INTERNET" />
-              <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
-              <uses-permission android:name="android.permission.RECORD_AUDIO" />
-              <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
-              <application
-                  android:label="КПК RMRP"
-                  android:icon="@mipmap/ic_launcher"
-                  android:usesCleartextTraffic="true"
-                  android:hardwareAccelerated="true">
-                  <activity
-                      android:name=".MainActivity"
-                      android:exported="true"
-                      android:configChanges="orientation|screenSize|keyboardHidden"
-                      android:theme="@android:style/Theme.NoTitleBar">
-                      <intent-filter>
-                          <action android:name="android.intent.action.MAIN" />
-                          <category android:name="android.intent.category.LAUNCHER" />
-                      </intent-filter>
-                  </activity>
-              </application>
+          <manifest
+            xmlns:android="http://android.com"
+            package="ru.rmrp.kpk.kutuzovsky"
+            android:versionCode="6"
+            android:versionName="1.6">
+            <uses-sdk
+              android:minSdkVersion="24"
+              android:targetSdkVersion="34" />
+            <uses-permission android:name="android.permission.INTERNET" />
+            <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+            <uses-permission android:name="android.permission.RECORD_AUDIO" />
+            <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+            <application
+              android:label="Служебный КПК"
+              android:icon="@drawable/icon"
+              android:usesCleartextTraffic="true"
+              android:hardwareAccelerated="true"
+              android:theme="@android:style/Theme.NoTitleBar">
+              <activity
+                android:name=".MainActivity"
+                android:exported="true"
+                android:configChanges="orientation|screenSize|keyboardHidden">
+                <intent-filter>
+                  <action android:name="android.intent.action.MAIN" />
+                  <category android:name="android.intent.category.LAUNCHER" />
+                </intent-filter>
+              </activity>
+            </application>
           </manifest>
           EOF
+      - name: Create MainActivity.java (Part 1)
+        run: |
+          PKG="app/src/main/java/ru/rmrp/kpk/kutuzovsky"
+          cat << 'EOF' > "$PKG/MainActivity.java"
+          package ru.rmrp.kpk.kutuzovsky;
 
-          cat << 'EOF' > src/ru/rmrp/kpk/MainActivity.java
-          package ru.rmrp.kpk;
-
-          import android.Manifest;
           import android.app.Activity;
-          import android.content.pm.PackageManager;
           import android.graphics.Color;
-          import android.graphics.Typeface;
-          import android.graphics.drawable.GradientDrawable;
           import android.os.Bundle;
           import android.os.Handler;
           import android.os.Looper;
@@ -120,33 +97,22 @@ jobs:
           import android.webkit.WebViewClient;
           import android.widget.Button;
           import android.widget.FrameLayout;
-          import android.widget.ImageView;
           import android.widget.LinearLayout;
-          import android.widget.ProgressBar;
           import android.widget.TextView;
-          import android.widget.Toast;
-
-          import java.net.HttpURLConnection;
-          import java.net.URL;
 
           public class MainActivity extends Activity {
               private static final String[] SERVERS = new String[]{
-                  "https://kpk-rmrp-9gym.netlify.app/",
-                  "https://kpk-rmrp.vercel.app/",
-                  "https://kpk-rmrp.a-belenkov2506.workers.dev/"
+                  "https://workers.dev",
+                  "https://onrender.com"
               };
 
               private WebView webView;
-              private LinearLayout splashOverlay;
-              private LinearLayout offlineOverlay;
-              private TextView statusText;
-
+              private LinearLayout errorBox;
               private int serverIndex = 0;
               private boolean pageLoaded = false;
-              private long lastBackTime = 0L;
               private final Handler handler = new Handler(Looper.getMainLooper());
 
-              private final Runnable timeoutRunnable = new Runnable() {
+              private final Runnable timeoutTask = new Runnable() {
                   @Override
                   public void run() {
                       if (!pageLoaded) {
@@ -155,212 +121,96 @@ jobs:
                       }
                   }
               };
-
+          EOF
+      - name: Create MainActivity.java (Part 2)
+        run: |
+          PKG="app/src/main/java/ru/rmrp/kpk/kutuzovsky"
+          cat << 'EOF' >> "$PKG/MainActivity.java"
               @Override
               protected void onCreate(Bundle savedInstanceState) {
                   super.onCreate(savedInstanceState);
-                  requestWindowFeature(Window.FEATURE_NO_TITLE);
-
-                  int bgColor = Color.parseColor("#0F1115");
-                  getWindow().setStatusBarColor(bgColor);
-                  getWindow().setNavigationBarColor(bgColor);
+                  Window w = getWindow();
+                  w.setStatusBarColor(Color.parseColor("#0f172a"));
+                  w.setNavigationBarColor(Color.parseColor("#0f172a"));
 
                   FrameLayout root = new FrameLayout(this);
-                  root.setBackgroundColor(bgColor);
+                  root.setBackgroundColor(Color.parseColor("#0f172a"));
 
                   webView = new WebView(this);
-                  webView.setBackgroundColor(bgColor);
-                  WebSettings ws = webView.getSettings();
-                  ws.setJavaScriptEnabled(true);
-                  ws.setDomStorageEnabled(true);
-                  ws.setDatabaseEnabled(true);
-                  ws.setCacheMode(WebSettings.LOAD_DEFAULT);
-                  ws.setMediaPlaybackRequiresUserGesture(false);
-                  ws.setUseWideViewPort(true);
-                  ws.setLoadWithOverviewMode(true);
+                  WebSettings s = webView.getSettings();
+                  s.setJavaScriptEnabled(true);
+                  s.setDomStorageEnabled(true);
+                  s.setDatabaseEnabled(true);
+                  s.setCacheMode(WebSettings.LOAD_DEFAULT);
+                  s.setMediaPlaybackRequiresUserGesture(false);
 
-                  splashOverlay = new LinearLayout(this);
-                  splashOverlay.setOrientation(LinearLayout.VERTICAL);
-                  splashOverlay.setGravity(Gravity.CENTER);
-                  splashOverlay.setBackgroundColor(bgColor);
-                  splashOverlay.setPadding(64, 64, 64, 64);
-
-                  ImageView logo = new ImageView(this);
-                  logo.setImageResource(R.drawable.ic_launcher);
-                  LinearLayout.LayoutParams logoParams = new LinearLayout.LayoutParams(220, 220);
-                  logoParams.bottomMargin = 36;
-                  splashOverlay.addView(logo, logoParams);
-
-                  TextView title = new TextView(this);
-                  title.setText("СЛУЖЕБНЫЙ КПК");
-                  title.setTextColor(Color.WHITE);
-                  title.setTextSize(22f);
-                  title.setTypeface(Typeface.DEFAULT_BOLD);
-                  title.setGravity(Gravity.CENTER);
-                  splashOverlay.addView(title);
-
-                  TextView sub = new TextView(this);
-                  sub.setText("RMRP | Кутузовский");
-                  sub.setTextColor(Color.parseColor("#8E96A4"));
-                  sub.setTextSize(14f);
-                  sub.setGravity(Gravity.CENTER);
-                  sub.setPadding(0, 8, 0, 48);
-                  splashOverlay.addView(sub);
-
-                  ProgressBar pb = new ProgressBar(this);
-                  splashOverlay.addView(pb);
-
-                  statusText = new TextView(this);
-                  statusText.setText("Подключение к базе законов...");
-                  statusText.setTextColor(Color.parseColor("#A0AAB8"));
-                  statusText.setTextSize(13f);
-                  statusText.setGravity(Gravity.CENTER);
-                  statusText.setPadding(0, 24, 0, 0);
-                  splashOverlay.addView(statusText);
-
-                  offlineOverlay = new LinearLayout(this);
-                  offlineOverlay.setOrientation(LinearLayout.VERTICAL);
-                  offlineOverlay.setGravity(Gravity.CENTER);
-                  offlineOverlay.setBackgroundColor(bgColor);
-                  offlineOverlay.setPadding(64, 64, 64, 64);
-                  offlineOverlay.setVisibility(View.GONE);
-
-                  TextView errTitle = new TextView(this);
-                  errTitle.setText("Нет связи с сервером КПК");
-                  errTitle.setTextColor(Color.WHITE);
-                  errTitle.setTextSize(20f);
-                  errTitle.setTypeface(Typeface.DEFAULT_BOLD);
-                  errTitle.setGravity(Gravity.CENTER);
-                  offlineOverlay.addView(errTitle);
-
-                  TextView errDesc = new TextView(this);
-                  errDesc.setText("Проверьте интернет-соединение. Все шлюзы КПК временно недоступны.");
-                  errDesc.setTextColor(Color.parseColor("#8E96A4"));
-                  errDesc.setTextSize(14f);
-                  errDesc.setGravity(Gravity.CENTER);
-                  errDesc.setPadding(0, 16, 0, 48);
-                  offlineOverlay.addView(errDesc);
-
-                  Button retryBtn = new Button(this);
-                  retryBtn.setText("Повторить подключение");
-                  retryBtn.setTextColor(Color.WHITE);
-                  GradientDrawable btnBg = new GradientDrawable();
-                  btnBg.setColor(Color.parseColor("#2563EB"));
-                  btnBg.setCornerRadius(24f);
-                  retryBtn.setBackground(btnBg);
-                  retryBtn.setPadding(56, 28, 56, 28);
-                  retryBtn.setOnClickListener(new View.OnClickListener() {
+                  webView.setWebChromeClient(new WebChromeClient() {
                       @Override
-                      public void onClick(View v) {
-                          serverIndex = 0;
-                          connectCurrentServer();
+                      public void onPermissionRequest(PermissionRequest req) {
+                          req.grant(req.getResources());
                       }
                   });
-                  offlineOverlay.addView(retryBtn);
 
-                  root.addView(webView);
-                  root.addView(splashOverlay);
-                  root.addView(offlineOverlay);
-                  setContentView(root);
-
-                  setupClients();
-                  requestMicPermission();
-                  connectCurrentServer();
-              }
-
-              private void connectCurrentServer() {
-                  if (serverIndex >= SERVERS.length) {
-                      handler.removeCallbacks(timeoutRunnable);
-                      splashOverlay.setVisibility(View.GONE);
-                      offlineOverlay.setVisibility(View.VISIBLE);
-                      return;
-                  }
-
-                  pageLoaded = false;
-                  offlineOverlay.setVisibility(View.GONE);
-                  splashOverlay.setVisibility(View.VISIBLE);
-
-                  if (serverIndex == 0) {
-                      statusText.setText("Подключение к основному серверу...");
-                  } else {
-                      statusText.setText("Переключение на резервный шлюз (" + (serverIndex + 1) + "/" + SERVERS.length + ")...");
-                  }
-
-                  final String targetUrl = SERVERS[serverIndex];
-                  handler.removeCallbacks(timeoutRunnable);
-                  handler.postDelayed(timeoutRunnable, 4500);
-
-                  new Thread(new Runnable() {
-                      @Override
-                      public void run() {
-                          boolean reachable = false;
-                          try {
-                              HttpURLConnection conn = (HttpURLConnection) new URL(targetUrl).openConnection();
-                              conn.setConnectTimeout(3000);
-                              conn.setReadTimeout(3000);
-                              conn.setRequestMethod("HEAD");
-                              int code = conn.getResponseCode();
-                              reachable = (code >= 200 && code < 500);
-                              conn.disconnect();
-                          } catch (Exception ignored) {}
-
-                          final boolean ok = reachable;
-                          handler.post(new Runnable() {
-                              @Override
-                              public void run() {
-                                  if (pageLoaded) return;
-                                  if (ok) {
-                                      webView.loadUrl(targetUrl);
-                                  } else {
-                                      handler.removeCallbacks(timeoutRunnable);
-                                      tryNextServer();
-                                  }
-                              }
-                          });
-                      }
-                  }).start();
-              }
-
-              private void tryNextServer() {
-                  serverIndex++;
-                  connectCurrentServer();
-              }
-
-              private void setupClients() {
                   webView.setWebViewClient(new WebViewClient() {
                       @Override
                       public void onPageFinished(WebView view, String url) {
-                          super.onPageFinished(view, url);
-                          String title = view.getTitle();
-                          if (url != null && !url.equals("about:blank") && title != null && !title.contains("ERR_") && !title.contains("Webpage not available")) {
-                              pageLoaded = true;
-                              handler.removeCallbacks(timeoutRunnable);
-                              splashOverlay.setVisibility(View.GONE);
-                              offlineOverlay.setVisibility(View.GONE);
-                          }
+                          pageLoaded = true;
+                          handler.removeCallbacks(timeoutTask);
+                          errorBox.setVisibility(View.GONE);
                       }
 
                       @Override
-                      public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
-                          super.onReceivedError(view, request, error);
-                          if (request != null && request.isForMainFrame() && !pageLoaded) {
-                              handler.removeCallbacks(timeoutRunnable);
+                      public void onReceivedError(
+                          WebView view, WebResourceRequest req, WebResourceError err
+                      ) {
+                          if (req.isForMainFrame()) {
+                              handler.removeCallbacks(timeoutTask);
                               tryNextServer();
                           }
                       }
                   });
 
-                  webView.setWebChromeClient(new WebChromeClient() {
-                      @Override
-                      public void onPermissionRequest(PermissionRequest request) {
-                          request.grant(request.getResources());
-                      }
+                  errorBox = new LinearLayout(this);
+                  errorBox.setOrientation(LinearLayout.VERTICAL);
+                  errorBox.setGravity(Gravity.CENTER);
+                  errorBox.setBackgroundColor(Color.parseColor("#0f172a"));
+                  errorBox.setVisibility(View.GONE);
+
+                  TextView msg = new TextView(this);
+                  msg.setText("Нет связи с сервером КПК");
+                  msg.setTextColor(Color.WHITE);
+                  msg.setTextSize(18f);
+                  msg.setGravity(Gravity.CENTER);
+                  errorBox.addView(msg);
+
+                  Button retry = new Button(this);
+                  retry.setText("Повторить");
+                  retry.setOnClickListener(v -> {
+                      serverIndex = 0;
+                      errorBox.setVisibility(View.GONE);
+                      loadCurrentServer();
                   });
+                  errorBox.addView(retry);
+
+                  root.addView(webView);
+                  root.addView(errorBox);
+                  setContentView(root);
+                  loadCurrentServer();
               }
 
-              private void requestMicPermission() {
-                  if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
-                      requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, 101);
+              private void loadCurrentServer() {
+                  pageLoaded = false;
+                  handler.removeCallbacks(timeoutTask);
+                  handler.postDelayed(timeoutTask, 12000);
+                  webView.loadUrl(SERVERS[serverIndex]);
+              }
+
+              private void tryNextServer() {
+                  if (serverIndex + 1 < SERVERS.length) {
+                      serverIndex++;
+                      loadCurrentServer();
+                  } else {
+                      errorBox.setVisibility(View.VISIBLE);
                   }
               }
 
@@ -369,31 +219,60 @@ jobs:
                   if (webView.canGoBack()) {
                       webView.goBack();
                   } else {
-                      long now = System.currentTimeMillis();
-                      if (now - lastBackTime < 2000) {
-                          finish();
-                      } else {
-                          lastBackTime = now;
-                          Toast.makeText(this, "Нажмите «Назад» ещё раз для выхода из КПК", Toast.LENGTH_SHORT).show();
-                      }
+                      super.onBackPressed();
                   }
               }
           }
           EOF
+      - name: Compile and Sign Release APK
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          BUILD_TOOLS="$ANDROID_HOME/build-tools/34.0.0"
+          PLATFORM="$ANDROID_HOME/platforms/android-34/android.jar"
+          mkdir -p build/gen build/obj build/apk
 
-          $BT/aapt package -f -m -J src -M AndroidManifest.xml -S res -I $JAR
-          javac -source 17 -target 17 -cp $JAR -d obj src/ru/rmrp/kpk/R.java src/ru/rmrp/kpk/MainActivity.java
-          $BT/d8 --lib $JAR --output out $(find obj -name "*.class")
-          $BT/aapt package -f -M AndroidManifest.xml -S res -I $JAR -F out/unaligned.apk
-          cd out && zip -u unaligned.apk classes.dex && cd ..
-          $BT/zipalign -f 4 out/unaligned.apk out/aligned.apk
+          "$BUILD_TOOLS/aapt" package -f -m \
+            -J build/gen \
+            -M app/src/main/AndroidManifest.xml \
+            -S app/src/main/res \
+            -I "$PLATFORM"
+
+          javac -source 1.8 -target 1.8 \
+            -classpath "$PLATFORM" \
+            -d build/obj \
+            build/gen/ru/rmrp/kpk/kutuzovsky/R.java \
+            app/src/main/java/ru/rmrp/kpk/kutuzovsky/MainActivity.java
+
+          "$BUILD_TOOLS/d8" --output build/apk \
+            --lib "$PLATFORM" \
+            build/obj/ru/rmrp/kpk/kutuzovsky/*.class
+
+          "$BUILD_TOOLS/aapt" package -f \
+            -M app/src/main/AndroidManifest.xml \
+            -S app/src/main/res \
+            -I "$PLATFORM" \
+            -F build/apk/unsigned.apk
+
+          cd build/apk
+          "$BUILD_TOOLS/aapt" add unsigned.apk classes.dex
+          "$BUILD_TOOLS/zipalign" -f 4 unsigned.apk aligned.apk
+          cd ../..
 
           echo "$KEYSTORE_BASE64" | base64 -d > release.keystore
-          $BT/apksigner sign             --ks release.keystore             --ks-pass "pass:$KEYSTORE_PASSWORD"             --ks-key-alias "$KEY_ALIAS"             --key-pass "pass:$KEY_PASSWORD"             --out out/KPK-RMRP-Kutuzovsky-release.apk             out/aligned.apk
-          rm -f release.keystore
+          "$BUILD_TOOLS/apksigner" sign \
+            --ks release.keystore \
+            --ks-pass "pass:$KEYSTORE_PASSWORD" \
+            --ks-key-alias "$KEY_ALIAS" \
+            --key-pass "pass:$KEY_PASSWORD" \
+            --out KPK-RMRP-Kutuzovsky-release.apk \
+            build/apk/aligned.apk
 
-      - name: Upload Release APK
+      - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
           name: KPK-RMRP-Kutuzovsky-release
-          path: out/KPK-RMRP-Kutuzovsky-release.apk
+          path: KPK-RMRP-Kutuzovsky-release.apk
