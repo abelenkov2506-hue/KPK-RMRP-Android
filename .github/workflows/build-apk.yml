@@ -34,38 +34,38 @@ jobs:
           if [ -f "icon.png" ]; then
             cp icon.png app/src/main/res/drawable/icon.png
           fi
+
       - name: Create AndroidManifest.xml
         run: |
           python3 -c '
-          ns = "http://" + "://android.com"
-          xml = f"""<?xml version="1.0" encoding="utf-8"?>
-          <manifest xmlns:android="{ns}"
-              package="ru.rmrp.kpk.kutuzovsky"
-              android:versionCode="6"
-              android:versionName="1.6">
-              <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="34" />
-              <uses-permission android:name="android.permission.INTERNET" />
-              <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
-              <uses-permission android:name="android.permission.RECORD_AUDIO" />
-              <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
-              <application
-                  android:label="Служебный КПК"
-                  android:icon="@drawable/icon"
-                  android:usesCleartextTraffic="true"
-                  android:hardwareAccelerated="true"
-                  android:theme="@android:style/Theme.NoTitleBar">
-                  <activity
-                      android:name=".MainActivity"
-                      android:exported="true"
-                      android:configChanges="orientation|screenSize|keyboardHidden">
-                      <intent-filter>
-                          <action android:name="android.intent.action.MAIN" />
-                          <category android:name="android.intent.category.LAUNCHER" />
-                      </intent-filter>
-                  </activity>
-              </application>
-          </manifest>"""
-          open("app/src/main/AndroidManifest.xml", "w").write(xml.strip())
+          import xml.etree.ElementTree as ET
+          NS = "http:" + "//://android.com"
+          A = "{" + NS + "}"
+          ET.register_namespace("android", NS)
+          m = ET.Element("manifest", {
+              "package": "ru.rmrp.kpk.kutuzovsky",
+              A + "versionCode": "6",
+              A + "versionName": "1.6"
+          })
+          ET.SubElement(m, "uses-sdk", {A + "minSdkVersion": "24", A + "targetSdkVersion": "34"})
+          for p in ["INTERNET", "ACCESS_NETWORK_STATE", "RECORD_AUDIO", "MODIFY_AUDIO_SETTINGS"]:
+              ET.SubElement(m, "uses-permission", {A + "name": "android.permission." + p})
+          app = ET.SubElement(m, "application", {
+              A + "label": "Служебный КПК",
+              A + "icon": "@drawable/icon",
+              A + "usesCleartextTraffic": "true",
+              A + "hardwareAccelerated": "true",
+              A + "theme": "@android:style/Theme.NoTitleBar"
+          })
+          act = ET.SubElement(app, "activity", {
+              A + "name": ".MainActivity",
+              A + "exported": "true",
+              A + "configChanges": "orientation|screenSize|keyboardHidden"
+          })
+          flt = ET.SubElement(act, "intent-filter")
+          ET.SubElement(flt, "action", {A + "name": "android.intent.action.MAIN"})
+          ET.SubElement(flt, "category", {A + "name": "android.intent.category.LAUNCHER"})
+          ET.ElementTree(m).write("app/src/main/AndroidManifest.xml", encoding="utf-8", xml_declaration=True)
           '
       - name: Create MainActivity.java
         run: |
