@@ -35,40 +35,39 @@ jobs:
             cp icon.png app/src/main/res/drawable/icon.png
           fi
 
-      - name: Create AndroidManifest.xml
+           - name: Create AndroidManifest.xml
         run: |
-          cat << 'EOF' > app/src/main/AndroidManifest.xml
-          <?xml version="1.0" encoding="utf-8"?>
-          <manifest
-            xmlns:android="http://android.com"
-            package="ru.rmrp.kpk.kutuzovsky"
-            android:versionCode="6"
-            android:versionName="1.6">
-            <uses-sdk
-              android:minSdkVersion="24"
-              android:targetSdkVersion="34" />
-            <uses-permission android:name="android.permission.INTERNET" />
-            <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
-            <uses-permission android:name="android.permission.RECORD_AUDIO" />
-            <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
-            <application
-              android:label="Служебный КПК"
-              android:icon="@drawable/icon"
-              android:usesCleartextTraffic="true"
-              android:hardwareAccelerated="true"
-              android:theme="@android:style/Theme.NoTitleBar">
-              <activity
-                android:name=".MainActivity"
-                android:exported="true"
-                android:configChanges="orientation|screenSize|keyboardHidden">
-                <intent-filter>
-                  <action android:name="android.intent.action.MAIN" />
-                  <category android:name="android.intent.category.LAUNCHER" />
-                </intent-filter>
-              </activity>
-            </application>
-          </manifest>
-          EOF
+          python3 -c '
+          xml = """<?xml version="1.0" encoding="utf-8"?>
+          <manifest xmlns:android="http://android.com"
+              package="ru.rmrp.kpk.kutuzovsky"
+              android:versionCode="6"
+              android:versionName="1.6">
+              <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="34" />
+              <uses-permission android:name="android.permission.INTERNET" />
+              <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+              <uses-permission android:name="android.permission.RECORD_AUDIO" />
+              <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+              <application
+                  android:label="Служебный КПК"
+                  android:icon="@drawable/icon"
+                  android:usesCleartextTraffic="true"
+                  android:hardwareAccelerated="true"
+                  android:theme="@android:style/Theme.NoTitleBar">
+                  <activity
+                      android:name=".MainActivity"
+                      android:exported="true"
+                      android:configChanges="orientation|screenSize|keyboardHidden">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN" />
+                          <category android:name="android.intent.category.LAUNCHER" />
+                      </intent-filter>
+                  </activity>
+              </application>
+          </manifest>"""
+          open("app/src/main/AndroidManifest.xml", "w").write(xml)
+          '
+
       - name: Create MainActivity.java (Part 1)
         run: |
           PKG="app/src/main/java/ru/rmrp/kpk/kutuzovsky"
