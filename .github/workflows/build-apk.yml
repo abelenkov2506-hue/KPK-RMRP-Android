@@ -40,7 +40,7 @@ jobs:
 
       - name: Create AndroidManifest.xml
         run: |
-          echo "PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0idXRmLTgiPz4KPG1hbmlmZXN0IHhtbG5zOmFuZHJvaWQ9Imh0dHA6Ly9zY2hlbWFzLmFuZHJvaWQuY29tL2Fway9yZXMvYW5kcm9pZCIKICAgIHBhY2thZ2U9InJ1LnJtcnAua3BrLmt1dHV6b3Zza3kiCiAgICBhbmRyb2lkOnZlcnNpb25Db2RlPSI2IgogICAgYW5kcm9pZDp2ZXJzaW9uTmFtZT0iMS42Ij4KICAgIDx1c2VzLXNkayBhbmRyb2lkOm1pblNka1ZlcnNpb249IjI0IiBhbmRyb2lkOnRhcmdldFNka1ZlcnNpb249IjM0IiAvPgogICAgPHVzZXMtcGVybWlzc2lvbiBhbmRyb2lkOm5hbWU9ImFuZHJvaWQucGVybWlzc2lvbi5JTlRFUk5FVCIgLz4KICAgIDx1c2VzLXBlcm1pc3Npb24gYW5kcm9pZDpuYW1lPSJhbmRyb2lkLnBlcm1pc3Npb24uQUNDRVNTX05FVFdPUktfU1RBVEUiIC8+CiAgICA8dXNlcy1wZXJtaXNzaW9uIGFuZHJvaWQ6bmFtZT0iYW5kcm9pZC5wZXJtaXNzaW9uLlJFQ09SRF9BVURJTyIgLz4KICAgIDx1c2VzLXBlcm1pc3Npb24gYW5kcm9pZDpuYW1lPSJhbmRyb2lkLnBlcm1pc3Npb24uTU9ESUZZX0FVRElPX1NFVFRJTkdTIiAvPgogICAgPGFwcGxpY2F0aW9uCiAgICAgICAgYW5kcm9pZDpsYWJlbD0i0KHQu9GD0LbQtdCx0L3Ri9C5INCa0J/QmiIKICAgICAgICBhbmRyb2lkOmljb249IkBkcmF3YWJsZS9pY29uIgogICAgICAgIGFuZHJvaWQ6dXNlc0NsZWFydGV4dFRyYWZmaWM9InRydWUiCiAgICAgICAgYW5kcm9pZDpoYXJkd2FyZUFjY2VsZXJhdGVkPSJ0cnVlIgogICAgICAgIGFuZHJvaWQ6dGhlbWU9IkBhbmRyb2lkOnN0eWxlL1RoZW1lLk5vVGl0bGVCYXIiPgogICAgICAgIDxhY3Rpdml0eQogICAgICAgICAgICBhbmRyb2lkOm5hbWU9Ii5NYWluQWN0aXZpdHkiCiAgICAgICAgICAgIGFuZHJvaWQ6ZXhwb3J0ZWQ9InRydWUiCiAgICAgICAgICAgIGFuZHJvaWQ6Y29uZmlnQ2hhbmdlcz0ib3JpZW50YXRpb258c2NyZWVuU2l6ZXxrZXlib2FyZEhpZGRlbiI+CiAgICAgICAgICAgIDxpbnRlbnQtZmlsdGVyPgogICAgICAgICAgICAgICAgPGFjdGlvbiBhbmRyb2lkOm5hbWU9ImFuZHJvaWQuaW50ZW50LmFjdGlvbi5NQUlOIiAvPgogICAgICAgICAgICAgICAgPGNhdGVnb3J5IGFuZHJvaWQ6bmFtZT0iYW5kcm9pZC5pbnRlbnQuY2F0ZWdvcnkuTEFVTkNIRVIiIC8+CiAgICAgICAgICAgIDwvaW50ZW50LWZpbHRlcj4KICAgICAgICA8L2FjdGl2aXR5PgogICAgPC9hcHBsaWNhdGlvbj4KPC9tYW5pZmVzdD4K" | base64 -d > app/src/main/AndroidManifest.xml
+          echo "PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0idXRmLTgiPz4KPG1hbmlmZXN0IHhtbG5zOmFuZHJvaWQ9Imh0dHA6Ly9zY2hlbWFzLmFuZHJvaWQuY29tL2Fway9yZXMvYW5kcm9pZCIKICAgIHBhY2thZ2U9InJ1LnJtcnAua3BrLmt1dHV6b3Zza3kiCiAgICBhbmRyb2lkOnZlcnNpb25Db2RlPSI3IgogICAgYW5kcm9pZDp2ZXJzaW9uTmFtZT0iMS43Ij4KICAgIDx1c2VzLXNkayBhbmRyb2lkOm1pblNka1ZlcnNpb249IjI0IiBhbmRyb2lkOnRhcmdldFNka1ZlcnNpb249IjM0IiAvPgogICAgPHVzZXMtcGVybWlzc2lvbiBhbmRyb2lkOm5hbWU9ImFuZHJvaWQucGVybWlzc2lvbi5JTlRFUk5FVCIgLz4KICAgIDx1c2VzLXBlcm1pc3Npb24gYW5kcm9pZDpuYW1lPSJhbmRyb2lkLnBlcm1pc3Npb24uQUNDRVNTX05FVFdPUktfU1RBVEUiIC8+CiAgICA8dXNlcy1wZXJtaXNzaW9uIGFuZHJvaWQ6bmFtZT0iYW5kcm9pZC5wZXJtaXNzaW9uLlJFQ09SRF9BVURJTyIgLz4KICAgIDx1c2VzLXBlcm1pc3Npb24gYW5kcm9pZDpuYW1lPSJhbmRyb2lkLnBlcm1pc3Npb24uTU9ESUZZX0FVRElPX1NFVFRJTkdTIiAvPgogICAgPGFwcGxpY2F0aW9uCiAgICAgICAgYW5kcm9pZDpsYWJlbD0i0KHQu9GD0LbQtdCx0L3Ri9C5INCa0J/QmiIKICAgICAgICBhbmRyb2lkOmljb249IkBkcmF3YWJsZS9pY29uIgogICAgICAgIGFuZHJvaWQ6dXNlc0NsZWFydGV4dFRyYWZmaWM9InRydWUiCiAgICAgICAgYW5kcm9pZDpoYXJkd2FyZUFjY2VsZXJhdGVkPSJ0cnVlIgogICAgICAgIGFuZHJvaWQ6dGhlbWU9IkBhbmRyb2lkOnN0eWxlL1RoZW1lLk5vVGl0bGVCYXIiPgogICAgICAgIDxhY3Rpdml0eQogICAgICAgICAgICBhbmRyb2lkOm5hbWU9Ii5NYWluQWN0aXZpdHkiCiAgICAgICAgICAgIGFuZHJvaWQ6ZXhwb3J0ZWQ9InRydWUiCiAgICAgICAgICAgIGFuZHJvaWQ6Y29uZmlnQ2hhbmdlcz0ib3JpZW50YXRpb258c2NyZWVuU2l6ZXxrZXlib2FyZEhpZGRlbiI+CiAgICAgICAgICAgIDxpbnRlbnQtZmlsdGVyPgogICAgICAgICAgICAgICAgPGFjdGlvbiBhbmRyb2lkOm5hbWU9ImFuZHJvaWQuaW50ZW50LmFjdGlvbi5NQUlOIiAvPgogICAgICAgICAgICAgICAgPGNhdGVnb3J5IGFuZHJvaWQ6bmFtZT0iYW5kcm9pZC5pbnRlbnQuY2F0ZWdvcnkuTEFVTkNIRVIiIC8+CiAgICAgICAgICAgIDwvaW50ZW50LWZpbHRlcj4KICAgICAgICA8L2FjdGl2aXR5PgogICAgPC9hcHBsaWNhdGlvbj4KPC9tYW5pZmVzdD4K" | base64 -d > app/src/main/AndroidManifest.xml
 
       - name: Create MainActivity.java
         run: |
@@ -50,13 +50,16 @@ jobs:
 
           import android.app.Activity;
           import android.graphics.Color;
+          import android.net.http.SslError;
           import android.os.Bundle;
           import android.os.Handler;
           import android.os.Looper;
           import android.view.Gravity;
           import android.view.View;
           import android.view.Window;
+          import android.webkit.CookieManager;
           import android.webkit.PermissionRequest;
+          import android.webkit.SslErrorHandler;
           import android.webkit.WebChromeClient;
           import android.webkit.WebResourceError;
           import android.webkit.WebResourceRequest;
@@ -73,8 +76,8 @@ jobs:
 
           public class MainActivity extends Activity {
               private static final String[] SERVERS = new String[]{
-                  "https://kpk-rmrp.a-belenkov2506.workers.dev",
-                  "https://kpk-rmrp.onrender.com"
+                  "https://kpk-rmrp.a-belenkov2506.workers.dev/",
+                  "https://kpk-rmrp.onrender.com/"
               };
 
               private static final String[] SERVER_NAMES = new String[]{
@@ -91,6 +94,7 @@ jobs:
               private int serverIndex = 0;
               private int attemptCount = 1;
               private boolean pageLoaded = false;
+              private boolean hadError = false;
               private long lastBackTime = 0L;
               private final Handler handler = new Handler(Looper.getMainLooper());
 
@@ -99,7 +103,7 @@ jobs:
                   public void run() {
                       if (!pageLoaded) {
                           webView.stopLoading();
-                          tryNextServer("Превышено время ожидания (12 сек)");
+                          tryNextServer("Превышено время ожидания (15 сек)");
                       }
                   }
               };
@@ -115,12 +119,24 @@ jobs:
                   root.setBackgroundColor(Color.parseColor("#0f172a"));
 
                   webView = new WebView(this);
+                  webView.setBackgroundColor(Color.parseColor("#0f172a"));
+                  CookieManager.getInstance().setAcceptCookie(true);
+                  CookieManager.getInstance().setAcceptThirdPartyCookies(webView, true);
+
                   WebSettings s = webView.getSettings();
                   s.setJavaScriptEnabled(true);
                   s.setDomStorageEnabled(true);
                   s.setDatabaseEnabled(true);
+                  s.setAllowFileAccess(true);
+                  s.setAllowContentAccess(true);
+                  s.setLoadWithOverviewMode(true);
+                  s.setUseWideViewPort(true);
+                  s.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
                   s.setCacheMode(WebSettings.LOAD_DEFAULT);
                   s.setMediaPlaybackRequiresUserGesture(false);
+                  s.setUserAgentString(
+                      "Mozilla/5.0 (Linux; Android 13; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36"
+                  );
 
                   webView.setWebChromeClient(new WebChromeClient() {
                       @Override
@@ -131,18 +147,31 @@ jobs:
 
                   webView.setWebViewClient(new WebViewClient() {
                       @Override
+                      public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                          return false;
+                      }
+
+                      @Override
                       public void onPageFinished(WebView view, String url) {
-                          pageLoaded = true;
-                          handler.removeCallbacks(timeoutRunnable);
-                          splashOverlay.setVisibility(View.GONE);
-                          offlineOverlay.setVisibility(View.GONE);
+                          if (!hadError && url != null && !url.equals("about:blank")) {
+                              pageLoaded = true;
+                              handler.removeCallbacks(timeoutRunnable);
+                              splashOverlay.setVisibility(View.GONE);
+                              offlineOverlay.setVisibility(View.GONE);
+                          }
+                      }
+
+                      @Override
+                      public void onReceivedSslError(WebView view, SslErrorHandler sslHandler, SslError error) {
+                          sslHandler.proceed();
                       }
 
                       @Override
                       public void onReceivedError(
                           WebView view, WebResourceRequest req, WebResourceError err
                       ) {
-                          if (req.isForMainFrame()) {
+                          if (req != null && req.isForMainFrame()) {
+                              hadError = true;
                               handler.removeCallbacks(timeoutRunnable);
                               String reason = err != null && err.getDescription() != null
                                   ? err.getDescription().toString()
@@ -245,12 +274,13 @@ jobs:
 
               private void loadCurrentServer() {
                   pageLoaded = false;
+                  hadError = false;
                   handler.removeCallbacks(timeoutRunnable);
                   String srvName = SERVER_NAMES[serverIndex];
                   statusText.setText(
                       "Попытка " + attemptCount + " • Узел " + (serverIndex + 1) + "/" + SERVERS.length + "\n" + srvName
                   );
-                  handler.postDelayed(timeoutRunnable, 12000);
+                  handler.postDelayed(timeoutRunnable, 15000);
                   webView.loadUrl(SERVERS[serverIndex]);
               }
 
